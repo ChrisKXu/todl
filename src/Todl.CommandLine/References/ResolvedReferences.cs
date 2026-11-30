@@ -26,7 +26,7 @@ public sealed record ResolvedReferences
 
     /// <summary>
     /// For runtimeconfig.json. NOT derivable from <see cref="Compile"/> —
-    /// ref-pack assemblies carry the band contract version (e.g. 10.0.0.0),
+    /// ref-pack assemblies carry the band contract version (e.g. 11.0.0.0),
     /// not the framework version.
     /// </summary>
     public required FrameworkReference Framework { get; init; }
@@ -71,9 +71,9 @@ public sealed record FrameworkReference
     /// <summary>"Microsoft.NETCore.App"</summary>
     public required string Name { get; init; }
 
-    /// <summary>Band floor, e.g. "10.0.0" — NOT the ref pack's patch version.</summary>
+    /// <summary>Band floor, e.g. "11.0.0" — NOT the ref pack's patch version.</summary>
     public required string Version { get; init; }
 
-    /// <summary>"net10.0"</summary>
+    /// <summary>"net11.0"</summary>
     public required string Tfm { get; init; }
 }

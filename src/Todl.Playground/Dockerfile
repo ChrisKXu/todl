@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/aspnet:6.0
+FROM mcr.microsoft.com/dotnet/aspnet:11.0
 
 ARG ARG_GIT_BRANCH=unknown
 ARG ARG_GIT_COMMIT=unknown
