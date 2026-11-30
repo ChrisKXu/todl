@@ -10,12 +10,12 @@ namespace Todl.CommandLine.Tests.References;
 public sealed class FrameworkReferenceResolverTests
 {
     [Fact]
-    public void GetTargetFrameworkShouldReturnNet10()
+    public void GetTargetFrameworkShouldReturnNet11()
     {
         var (tfm, band) = FrameworkReferenceResolver.GetTargetFramework();
 
-        tfm.Should().Be("net10.0");
-        band.Should().Be(new Version(10, 0));
+        tfm.Should().Be("net11.0");
+        band.Should().Be(new Version(11, 0));
     }
 
     [Fact]
@@ -57,8 +57,8 @@ public sealed class FrameworkReferenceResolverTests
     {
         var refs = FrameworkReferenceResolver.Resolve();
 
-        refs.Framework.Version.Should().Be("10.0.0");
-        refs.Framework.Tfm.Should().Be("net10.0");
+        refs.Framework.Version.Should().Be("11.0.0");
+        refs.Framework.Tfm.Should().Be("net11.0");
         refs.Framework.Name.Should().Be("Microsoft.NETCore.App");
     }
 
@@ -75,14 +75,14 @@ public sealed class FrameworkReferenceResolverTests
 
         File.WriteAllText(Path.Combine(dataDirectory.FullName, "FrameworkList.xml"),
             $"""
-            <FileList TargetFrameworkIdentifier=".NETCoreApp" TargetFrameworkVersion="10.0"
+            <FileList TargetFrameworkIdentifier=".NETCoreApp" TargetFrameworkVersion="11.0"
                       FrameworkName="Microsoft.NETCore.App" Name=".NET Runtime">
               <File Type="Managed" Path="FakeOne.dll" AssemblyName="FakeOne" PublicKeyToken="b03f5f7f11d50a3a"
-                    AssemblyVersion="10.0.0.0" FileVersion="10.0.0.0" />
+                    AssemblyVersion="11.0.0.0" FileVersion="11.0.0.0" />
               <File Type="Managed" Path="FakeTwo.dll" AssemblyName="FakeTwo" PublicKeyToken="b03f5f7f11d50a3a"
-                    AssemblyVersion="10.0.0.0" FileVersion="10.0.0.0" />
+                    AssemblyVersion="11.0.0.0" FileVersion="11.0.0.0" />
               <File Type="Analyzer" Path="analyzers/FakeAnalyzer.dll" AssemblyName="FakeAnalyzer"
-                    AssemblyVersion="10.0.0.0" FileVersion="10.0.0.0" />
+                    AssemblyVersion="11.0.0.0" FileVersion="11.0.0.0" />
             </FileList>
             """);
 

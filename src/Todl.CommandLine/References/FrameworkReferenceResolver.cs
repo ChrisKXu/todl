@@ -60,7 +60,7 @@ public static class FrameworkReferenceResolver
         };
     }
 
-    // ".NETCoreApp,Version=v10.0" -> ("net10.0", 10.0)
+    // ".NETCoreApp,Version=v11.0" -> ("net11.0", 11.0)
     internal static (string Tfm, Version Band) GetTargetFramework()
     {
         var attr = typeof(FrameworkReferenceResolver).Assembly
