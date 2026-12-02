@@ -83,7 +83,7 @@ public partial class Binder
 
     private void ValidateResultType(BoundConditionalStatement boundConditionalStatement)
     {
-        if (boundConditionalStatement.Condition.ResultType.SpecialType != SpecialType.ClrBoolean)
+        if (boundConditionalStatement.Condition.ResultType is { } conditionType && conditionType.SpecialType != SpecialType.ClrBoolean)
         {
             var conditionSyntaxNode = boundConditionalStatement.SyntaxNode switch
             {

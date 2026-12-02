@@ -37,6 +37,18 @@ public sealed class BoundLoopStatementTests
     }
 
     [Theory]
+    [InlineData("while true + 1 { }")]
+    [InlineData("until true + 1 { }")]
+    public void LoopConditionWithoutResultTypeIsLeftToTheOperatorDiagnostic(string inputText)
+    {
+        var diagnosticBuilder = new DiagnosticBag.Builder();
+        var boundLoopStatement = TestUtils.BindStatement<BoundLoopStatement>(inputText, diagnosticBuilder);
+
+        boundLoopStatement.Condition.ResultType.Should().BeNull();
+        diagnosticBuilder.Build().Should().ContainSingle().Which.ErrorCode.Should().Be(ErrorCode.UnsupportedOperator);
+    }
+
+    [Theory]
     [InlineData("while true { break; }")]
     [InlineData("while true { continue; }")]
     [InlineData("while 0 < 1 { if 1 < 2 { break; } else { continue; } }")]

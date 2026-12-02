@@ -109,6 +109,37 @@ public sealed class ConstantFoldingTests
         boundVariableDeclarationStatement.Variable.Constant.Should().Be(false);
     }
 
+    [Theory]
+    [InlineData("const a = true + 1;")]
+    [InlineData("const a = true - false;")]
+    public void BinaryExpressionsWithUnresolvedOperatorsAreNotFolded(string inputText)
+    {
+        var constantFoldingBoundNodeVisitor = new ConstantFoldingBoundTreeRewriter(TestDefaults.ConstantValueFactory, new DiagnosticBag.Builder());
+        var boundVariableDeclarationStatement = TestUtils
+            .BindStatement<BoundVariableDeclarationStatement>(inputText, new DiagnosticBag.Builder())
+            .Accept(constantFoldingBoundNodeVisitor)
+            .As<BoundVariableDeclarationStatement>();
+
+        var binaryExpression = boundVariableDeclarationStatement.InitializerExpression.Should().BeOfType<BoundBinaryExpression>().Subject;
+        binaryExpression.Operator.Should().BeNull();
+        binaryExpression.Left.Should().BeOfType<BoundConstant>();
+        binaryExpression.Right.Should().BeOfType<BoundConstant>();
+    }
+
+    [Fact]
+    public void UnaryExpressionsWithUnresolvedOperatorsAreNotFolded()
+    {
+        var constantFoldingBoundNodeVisitor = new ConstantFoldingBoundTreeRewriter(TestDefaults.ConstantValueFactory, new DiagnosticBag.Builder());
+        var boundVariableDeclarationStatement = TestUtils
+            .BindStatement<BoundVariableDeclarationStatement>("const a = -true;", new DiagnosticBag.Builder())
+            .Accept(constantFoldingBoundNodeVisitor)
+            .As<BoundVariableDeclarationStatement>();
+
+        var unaryExpression = boundVariableDeclarationStatement.InitializerExpression.Should().BeOfType<BoundUnaryExpression>().Subject;
+        unaryExpression.Operator.Should().BeNull();
+        unaryExpression.Operand.Should().BeOfType<BoundConstant>();
+    }
+
     [Fact]
     public void PartiallyFoldedConstantTests()
     {

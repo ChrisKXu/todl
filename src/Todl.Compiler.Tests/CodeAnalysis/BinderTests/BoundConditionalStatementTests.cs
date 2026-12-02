@@ -101,6 +101,18 @@ public sealed class BoundConditionalStatementTests
         diagnosticBuilder.Build().First().ErrorCode.Should().Be(ErrorCode.TypeMismatch);
     }
 
+    [Theory]
+    [InlineData("if true + 1 { }")]
+    [InlineData("unless true + 1 { }")]
+    public void ConditionWithoutResultTypeIsLeftToTheOperatorDiagnostic(string inputText)
+    {
+        var diagnosticBuilder = new DiagnosticBag.Builder();
+        var boundConditionalStatement = TestUtils.BindStatement<BoundConditionalStatement>(inputText, diagnosticBuilder);
+
+        boundConditionalStatement.Condition.ResultType.Should().BeNull();
+        diagnosticBuilder.Build().Should().ContainSingle().Which.ErrorCode.Should().Be(ErrorCode.UnsupportedOperator);
+    }
+
     [Fact]
     public void BoundConditionalStatementShouldHaveCorrectScope()
     {
