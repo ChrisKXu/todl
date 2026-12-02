@@ -232,6 +232,95 @@ public sealed class NullableValueTypeTests
         function.FunctionSymbol.Parameters[1].Type.IsArray.Should().BeTrue();
     }
 
+    [Theory]
+    [InlineData("int? Id(int? v) { return v; } void Main() { const int? a = Id(1); const int? b = Id(null); }")]
+    [InlineData("int? Id(int? v) { return v; } void Main() { const int? a = Id(v: 1); const int? b = Id(v: null); }")]
+    [InlineData("string Both(int a, int? b) { return \"x\"; } void Main() { Both(1, 2); Both(1, null); Both(a: 1, b: null); }")]
+    public void ArgumentsToNullableParametersBind(string inputText)
+    {
+        var diagnosticBuilder = new DiagnosticBag.Builder();
+        TestUtils.BindModule(inputText, diagnosticBuilder);
+
+        diagnosticBuilder.Build().Should().BeEmpty();
+    }
+
+    [Fact]
+    public void TodlOverloadResolutionPrefersIdentityOverWrapping()
+    {
+        var diagnosticBuilder = new DiagnosticBag.Builder();
+        var module = TestUtils.BindModule(
+            "int F(int a) { return 1; } int F(int? a) { return 2; } void Main() { F(1); F(null); const int? n = 1; F(n); }",
+            diagnosticBuilder);
+
+        diagnosticBuilder.Build().Should().BeEmpty();
+
+        var main = module.EntryPointType.BoundMembers.OfType<BoundFunctionMember>().Single(f => f.FunctionSymbol.Name == "Main");
+        var calls = main.Body.Statements
+            .OfType<BoundExpressionStatement>()
+            .Select(s => s.Expression.As<BoundTodlInvocationExpression>())
+            .ToArray();
+
+        calls[0].FunctionSymbol.Parameters[0].Type.IsNullableValueType.Should().BeFalse();
+        calls[1].FunctionSymbol.Parameters[0].Type.IsNullableValueType.Should().BeTrue();
+        calls[2].FunctionSymbol.Parameters[0].Type.IsNullableValueType.Should().BeTrue();
+        calls[2].BoundArguments["a"].Should().BeOfType<BoundConstant>().Which.ResultType.IsNullableValueType.Should().BeTrue();
+    }
+
+    [Fact]
+    public void ClrOverloadResolutionPrefersIdentityOverWrapping()
+    {
+        var diagnosticBuilder = new DiagnosticBag.Builder();
+        var module = TestUtils.BindModule(
+            HelperImport + "void Main() { NullableTestHelper.Pick(1); NullableTestHelper.Pick(null); }",
+            diagnosticBuilder);
+
+        diagnosticBuilder.Build().Should().BeEmpty();
+
+        var calls = module.EntryPointType.BoundMembers.OfType<BoundFunctionMember>().Single()
+            .Body.Statements.OfType<BoundExpressionStatement>()
+            .Select(s => s.Expression.As<BoundClrInvocationExpression>())
+            .ToArray();
+
+        calls[0].MethodInfo.GetParameters()[0].ParameterType.IsValueType.Should().BeTrue();
+        calls[0].MethodInfo.GetParameters()[0].ParameterType.IsGenericType.Should().BeFalse();
+        calls[1].MethodInfo.GetParameters()[0].ParameterType.IsGenericType.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("string G(int? a) { return \"a\"; } string G(long? a) { return \"b\"; } void Main() { G(null); }")]
+    [InlineData("string G(int? a) { return \"a\"; } string G(long? a) { return \"b\"; } void Main() { G(a: null); }")]
+    [InlineData("import { NullableTestHelper } from Todl::Compiler::Tests;\nvoid Main() { NullableTestHelper.Both(null); }")]
+    [InlineData("import { NullableTestHelper } from Todl::Compiler::Tests;\nvoid Main() { NullableTestHelper.Both(value: null); }")]
+    public void NullMatchingMultipleNullableOverloadsIsAmbiguous(string inputText)
+    {
+        var diagnosticBuilder = new DiagnosticBag.Builder();
+        TestUtils.BindModule(inputText, diagnosticBuilder);
+
+        diagnosticBuilder.Build().Should().Contain(d => d.ErrorCode == ErrorCode.AmbiguousCall && d.Level == DiagnosticLevel.Error);
+    }
+
+    [Fact]
+    public void SeveralNonExactCandidatesAreAmbiguousEvenWhenOneDominates()
+    {
+        var diagnosticBuilder = new DiagnosticBag.Builder();
+        TestUtils.BindModule(
+            "int F(int a, int? b) { return 1; } int F(int? a, int? b) { return 2; } void Main() { F(1, 1); }",
+            diagnosticBuilder);
+
+        diagnosticBuilder.Build().Should().Contain(d => d.ErrorCode == ErrorCode.AmbiguousCall);
+    }
+
+    [Fact]
+    public void ClrConstructorsAcceptNullableArguments()
+    {
+        var diagnosticBuilder = new DiagnosticBag.Builder();
+        TestUtils.BindModule(
+            HelperImport + "void Main() { const a = new NullableTestHolder(1); const b = new NullableTestHolder(null); const c = new NullableTestHolder(); }",
+            diagnosticBuilder);
+
+        diagnosticBuilder.Build().Should().BeEmpty();
+    }
+
     [Fact]
     public void NullableMembersAreExposedAsClrMembers()
     {
@@ -363,6 +452,27 @@ public sealed class NullableValueTypeTests
     }
 
     [Theory]
+    [InlineData("int F(int a) { return a; } void Main() { F(null); }", ErrorCode.NoMatchingCandidate)]
+    [InlineData("int F(string a) { return 1; } void Main() { F(null); }", ErrorCode.NoMatchingCandidate)]
+    [InlineData("int? F(long? a) { return null; } void Main() { F(1); }", ErrorCode.NoMatchingCandidate)]
+    [InlineData("int? F(long? a) { return null; } void Main() { const int? x = 1; F(x); }", ErrorCode.NoMatchingCandidate)]
+    [InlineData("int? F(int? a) { return a; } void Main() { F(1L); }", ErrorCode.NoMatchingCandidate)]
+    [InlineData("int? F(int? a) { return a; } void Main() { F(a: 1L); }", ErrorCode.NoMatchingCandidate)]
+    [InlineData("int? F(int? a) { return a; } void Main() { F(a: 1, b: null); }", ErrorCode.NoMatchingCandidate)]
+    [InlineData("import { NullableTestHelper } from Todl::Compiler::Tests;\nvoid Main() { NullableTestHelper.Only(1); }", ErrorCode.NoMatchingCandidate)]
+    [InlineData("import { NullableTestHelper } from Todl::Compiler::Tests;\nvoid Main() { NullableTestHelper.Pick(\"s\"); }", ErrorCode.NoMatchingCandidate)]
+    [InlineData("import { NullableTestHelper } from Todl::Compiler::Tests;\nvoid Main() { System::Math.Abs(null); }", ErrorCode.NoMatchingCandidate)]
+    [InlineData("import { NullableTestHolder } from Todl::Compiler::Tests;\nvoid Main() { new NullableTestHolder(1L); }", ErrorCode.NoMatchingCandidate)]
+    [InlineData("import { NullableTestHolder } from Todl::Compiler::Tests;\nvoid Main() { new System::Text::StringBuilder(null, null, null); }", ErrorCode.NoMatchingCandidate)]
+    public void InvalidNullableArgumentsAreReported(string inputText, ErrorCode expectedErrorCode)
+    {
+        var diagnosticBuilder = new DiagnosticBag.Builder();
+        TestUtils.BindModule(inputText, diagnosticBuilder);
+
+        diagnosticBuilder.Build().Should().Contain(d => d.ErrorCode == expectedErrorCode && d.Level == DiagnosticLevel.Error);
+    }
+
+    [Theory]
     [InlineData("new void?[1]")]
     [InlineData("new string?[1]")]
     public void NullableElementTypesOfNewArraysAreValidated(string expression)
@@ -460,17 +570,5 @@ public sealed class NullableValueTypeTests
         var diagnostic = diagnosticBuilder.Build().Should().ContainSingle().Subject;
         diagnostic.ErrorCode.Should().Be(ErrorCode.TypeMismatch);
         diagnostic.Message.Should().Contain("bool");
-    }
-    [Theory]
-    [InlineData("import { NullableTestHelper } from Todl::Compiler::Tests;\nvoid Main() { NullableTestHelper.Pick(null); }")]
-    [InlineData("import { NullableTestHelper } from Todl::Compiler::Tests;\nvoid Main() { NullableTestHelper.Named(first: null, second: true); }")]
-    [InlineData("import { NullableTestHolder } from Todl::Compiler::Tests;\nvoid Main() { new NullableTestHolder(null); }")]
-    [InlineData("import { NullableTestHolder } from Todl::Compiler::Tests;\nvoid Main() { new NullableTestHolder(field: null); }")]
-    public void NullArgumentsToClrMembersAreReportedWithoutThrowing(string inputText)
-    {
-        var diagnosticBuilder = new DiagnosticBag.Builder();
-        TestUtils.BindModule(inputText, diagnosticBuilder);
-
-        diagnosticBuilder.Build().Should().Contain(d => d.ErrorCode == ErrorCode.UntypedNullLiteral);
     }
 }

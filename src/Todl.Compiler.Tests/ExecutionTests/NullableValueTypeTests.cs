@@ -41,11 +41,20 @@ public sealed class NullableValueTypeTests
         yield return new object[] { "int Run() { let int? x = null; return x.GetValueOrDefault(-1); }", -1 };
 
         // parameters and return values
+        yield return new object[] { "int? Id(int? v) { return v; } int Run() { return Id(7).GetValueOrDefault(); }", 7 };
+        yield return new object[] { "int? Id(int? v) { return v; } bool Run() { return Id(null).HasValue; }", false };
         yield return new object[] { "int? Id(int? v) { return v; } int Run() { const int? a = 4; return Id(a).Value; }", 4 };
         yield return new object[] { "int? Make(bool b) { if b { return 5; } return null; } int Run() { return Make(true).GetValueOrDefault(-1) * 10 + Make(false).GetValueOrDefault(1); }", 51 };
+        yield return new object[] { "int Unwrap(int? v) { return v.GetValueOrDefault(100); } int Run() { return Unwrap(1) + Unwrap(null); }", 101 };
+        yield return new object[] { "int Unwrap(int? v) { v = null; return v.GetValueOrDefault(3); } int Run() { return Unwrap(1); }", 3 };
+        yield return new object[] { "int? Make(long? a) { return null; } bool Run() { return Make(null).HasValue; }", false };
 
         // function overloads
+        yield return new object[] { "string F(int a) { return \"plain\"; } string F(int? a) { return \"nullable\"; } string Run() { return F(1); }", "plain" };
+        yield return new object[] { "string F(int a) { return \"plain\"; } string F(int? a) { return \"nullable\"; } string Run() { return F(null); }", "nullable" };
         yield return new object[] { "string F(int a) { return \"plain\"; } string F(int? a) { return \"nullable\"; } string Run() { const int? n = 1; return F(n); }", "nullable" };
+        yield return new object[] { "string F(int? a, int? b) { return \"x\"; } string Run() { return F(a: null, b: 2); }", "x" };
+        yield return new object[] { "string F(int? a) { return \"x\"; } string Run() { return F(1); }", "x" };
 
         // arrays
         yield return new object[] { "int Run() { let int?[] xs = new int?[3]; xs[0] = 4; xs[1] = null; return xs[0].GetValueOrDefault() + xs[1].GetValueOrDefault(10) + xs[2].GetValueOrDefault(100); }", 114 };
@@ -54,15 +63,33 @@ public sealed class NullableValueTypeTests
         yield return new object[] { "int Run() { let int?[] xs = new int?[1]; xs[0] = 2; return xs[0].Value; }", 2 };
 
         // CLR interop
+        yield return new object[] { Imports + "int Run() { return NullableTestHelper.Echo(5).GetValueOrDefault(); }", 5 };
+        yield return new object[] { Imports + "bool Run() { return NullableTestHelper.Echo(null).HasValue; }", false };
         yield return new object[] { Imports + "int Run() { const int? m = NullableTestHelper.Make(true, 8); return m.Value; }", 8 };
         yield return new object[] { Imports + "bool Run() { const int? m = NullableTestHelper.Make(false, 8); return m.HasValue; }", false };
+        yield return new object[] { Imports + "string Run() { return NullableTestHelper.Describe(3); }", "value:3" };
+        yield return new object[] { Imports + "string Run() { return NullableTestHelper.Describe(null); }", "empty" };
         yield return new object[] { Imports + "string Run() { const int? n = 9; return NullableTestHelper.Describe(n); }", "value:9" };
+        yield return new object[] { Imports + "string Run() { return NullableTestHelper.Pick(1); }", "plain" };
+        yield return new object[] { Imports + "string Run() { return NullableTestHelper.Pick(null); }", "nullable" };
+        yield return new object[] { Imports + "string Run() { const int? n = 1; return NullableTestHelper.Pick(n); }", "nullable" };
+        yield return new object[] { Imports + "string Run() { return NullableTestHelper.Only(null); }", "long?" };
+        yield return new object[] { Imports + "string Run() { return NullableTestHelper.Only(2L); }", "long?" };
+        yield return new object[] { Imports + "string Run() { return NullableTestHelper.Both(1); }", "int?" };
+        yield return new object[] { Imports + "string Run() { return NullableTestHelper.Both(1L); }", "long?" };
+        yield return new object[] { Imports + "string Run() { return NullableTestHelper.Named(first: 1, second: null); }", "1-" };
+        yield return new object[] { Imports + "string Run() { return NullableTestHelper.Named(second: true, first: null); }", "-True" };
+        yield return new object[] { Imports + "string Run() { return NullableTestHelper.Named(1, false); }", "1-False" };
 
         // CLR fields, properties and constructors
         yield return new object[] { Imports + "int Run() { let h = new NullableTestHolder(); h.Field = 3; return h.Field.Value; }", 3 };
         yield return new object[] { Imports + "bool Run() { let h = new NullableTestHolder(); h.Field = 3; h.Field = null; return h.Field.HasValue; }", false };
         yield return new object[] { Imports + "double Run() { let h = new NullableTestHolder(); h.Property = 2.5; return h.Property.Value; }", 2.5 };
         yield return new object[] { Imports + "bool Run() { let h = new NullableTestHolder(); h.Property = 2.5; h.Property = null; return h.Property.HasValue; }", false };
+        yield return new object[] { Imports + "int Run() { const h = new NullableTestHolder(5); return h.Field.Value; }", 5 };
+        yield return new object[] { Imports + "bool Run() { const h = new NullableTestHolder(null); return h.Field.HasValue; }", false };
+        yield return new object[] { Imports + "int Run() { const h = new NullableTestHolder(field: 6); return h.Field.Value; }", 6 };
+        yield return new object[] { Imports + "bool Run() { const h = new NullableTestHolder(field: null); return h.Field.HasValue; }", false };
 
         // other nullable value types
         yield return new object[] { Imports + "int Run() { const DateTime? d = new DateTime(2020, 1, 2); return d.Value.Year; }", 2020 };
