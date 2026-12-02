@@ -58,17 +58,9 @@ public partial class Binder
             return null;
         }
 
-        var type = GetClrTypeCacheView(typeExpression.SyntaxTree).ResolveType(typeExpression);
+        var type = BindTypeExpression(typeExpression).ResultType;
         if (type is null)
         {
-            ReportDiagnostic(new Diagnostic()
-            {
-                Message = $"Type {typeExpression.GetText()} is invalid",
-                Level = DiagnosticLevel.Error,
-                TextLocation = typeExpression.GetTextLocation(),
-                ErrorCode = ErrorCode.TypeNotFound
-            });
-
             return null;
         }
 

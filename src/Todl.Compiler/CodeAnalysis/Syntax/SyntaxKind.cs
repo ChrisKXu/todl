@@ -41,6 +41,7 @@
         TildeToken,
         DotToken,
         CommaToken,
+        QuestionToken,
         IdentifierToken,
 
         // Keywords
