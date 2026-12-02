@@ -6,6 +6,7 @@ using Todl.Compiler.CodeAnalysis.Binding;
 using Todl.Compiler.CodeAnalysis.Binding.BoundTree;
 using Todl.Compiler.CodeAnalysis.Symbols;
 using Todl.Compiler.CodeAnalysis.Syntax;
+using MethodInfo = System.Reflection.MethodInfo;
 
 namespace Todl.Compiler.CodeGeneration;
 
@@ -13,7 +14,7 @@ internal partial class Emitter
 {
     internal partial class InstructionEmitter
     {
-        private static readonly System.Reflection.MethodInfo StringConcat2Method
+        private static readonly MethodInfo StringConcat2Method
             = typeof(string).GetMethod(nameof(string.Concat), new[] { typeof(string), typeof(string) });
 
         public void EmitExpression(BoundExpression boundExpression)
@@ -495,7 +496,7 @@ internal partial class Emitter
 
         // Struct receivers are passed by address, so use `call`; accessors declared on a
         // reference type or interface need `constrained.` + `callvirt`.
-        private void EmitAccessorCall(System.Reflection.MethodInfo accessor, BoundExpression receiver, MethodReference methodReference)
+        private void EmitAccessorCall(MethodInfo accessor, BoundExpression receiver, MethodReference methodReference)
         {
             if (accessor.IsStatic || receiver.ResultType.IsReferenceType)
             {
@@ -514,16 +515,13 @@ internal partial class Emitter
 
         private void EmitClrPropertyLoad(BoundClrPropertyAccessExpression boundClrPropertyAccessExpression)
         {
-            var methodReference = AssemblyDefinition.MainModule.ImportReference(boundClrPropertyAccessExpression.GetMethod);
-            methodReference.ReturnType = ResolveTypeReference(boundClrPropertyAccessExpression.ResultType as ClrTypeSymbol);
+            var methodReference = ImportMethodReference(boundClrPropertyAccessExpression.GetMethod);
             EmitAccessorCall(boundClrPropertyAccessExpression.GetMethod, boundClrPropertyAccessExpression.BoundBaseExpression, methodReference);
         }
 
         private void EmitClrPropertyStore(BoundClrPropertyAccessExpression boundClrPropertyAccessExpression)
         {
-            var methodReference = AssemblyDefinition.MainModule.ImportReference(boundClrPropertyAccessExpression.SetMethod);
-            methodReference.Parameters[0].ParameterType = ResolveTypeReference(boundClrPropertyAccessExpression.ResultType as ClrTypeSymbol);
-            methodReference.ReturnType = AssemblyDefinition.MainModule.TypeSystem.Void;
+            var methodReference = ImportMethodReference(boundClrPropertyAccessExpression.SetMethod);
             EmitAccessorCall(boundClrPropertyAccessExpression.SetMethod, boundClrPropertyAccessExpression.BoundBaseExpression, methodReference);
         }
 
@@ -795,17 +793,9 @@ internal partial class Emitter
             }
         }
 
-        private void EmitIndexerCall(BoundIndexerAccessExpression boundIndexerAccessExpression, System.Reflection.MethodInfo methodInfo)
+        private void EmitIndexerCall(BoundIndexerAccessExpression boundIndexerAccessExpression, MethodInfo methodInfo)
         {
-            var methodReference = AssemblyDefinition.MainModule.ImportReference(methodInfo);
-            var parameters = methodInfo.GetParameters();
-            for (var i = 0; i != methodReference.Parameters.Count; ++i)
-            {
-                methodReference.Parameters[i].ParameterType
-                    = ResolveTypeReference(Compilation.ClrTypeCache.Resolve(parameters[i].ParameterType));
-            }
-
-            methodReference.ReturnType = ResolveTypeReference(Compilation.ClrTypeCache.Resolve(methodInfo.ReturnType));
+            var methodReference = ImportMethodReference(methodInfo);
             EmitAccessorCall(methodInfo, boundIndexerAccessExpression.BoundBaseExpression, methodReference);
         }
 

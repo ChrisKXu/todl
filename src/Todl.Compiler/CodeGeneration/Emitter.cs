@@ -4,8 +4,10 @@ using System.IO;
 using System.Linq;
 using Mono.Cecil;
 using Mono.Cecil.Cil;
+using Todl.Compiler.CodeAnalysis;
 using Todl.Compiler.CodeAnalysis.Binding.BoundTree;
 using Todl.Compiler.CodeAnalysis.Symbols;
+using MethodBase = System.Reflection.MethodBase;
 
 namespace Todl.Compiler.CodeGeneration;
 
@@ -57,59 +59,102 @@ internal partial class Emitter
     // element types, which the runtime rejects; route composite constituents back through
     // ResolveTypeReference so primitives hit the SpecialType fast path.
     private TypeReference ResolveComplexTypeReference(Type clrType)
+        => ClrTypeShape.Of(clrType) switch
+        {
+            ClrTypeShape.GenericParameterShape parameter
+                => CreateTypeGenericParameter(parameter.Position),
+            ClrTypeShape.ArrayShape array
+                => array.IsSzArray
+                    ? new ArrayType(ResolveConstituentTypeReference(array.ElementType))
+                    : new ArrayType(ResolveConstituentTypeReference(array.ElementType), array.Rank),
+            ClrTypeShape.ByRefShape byRef
+                => new ByReferenceType(ResolveConstituentTypeReference(byRef.ElementType)),
+            ClrTypeShape.ConstructedShape constructed
+                => CreateGenericInstanceType(constructed),
+            ClrTypeShape.PlainShape plain
+                => AssemblyDefinition.MainModule.ImportReference(plain.Type),
+            _ => throw new NotSupportedException()
+        };
+
+    private GenericParameter CreateTypeGenericParameter(int position)
     {
-        if (clrType.IsArray)
+        var owner = new TypeReference(string.Empty, string.Empty, AssemblyDefinition.MainModule, scope: null);
+
+        for (var i = 0; i <= position; ++i)
         {
-            var elementType = ResolveTypeReference(Compilation.ClrTypeCache.Resolve(clrType.GetElementType()));
-            return clrType.IsSZArray ? new ArrayType(elementType) : new ArrayType(elementType, clrType.GetArrayRank());
+            owner.GenericParameters.Add(new GenericParameter(owner));
         }
 
-        if (clrType.IsConstructedGenericType)
+        return owner.GenericParameters[position];
+    }
+
+    private TypeReference ResolveConstituentTypeReference(Type clrType)
+        => clrType.ContainsGenericParameters
+            ? ResolveComplexTypeReference(clrType)
+            : ResolveTypeReference(Compilation.ClrTypeCache.Resolve(clrType));
+
+    private GenericInstanceType CreateGenericInstanceType(ClrTypeShape.ConstructedShape constructed)
+    {
+        var genericInstanceType = new GenericInstanceType(AssemblyDefinition.MainModule.ImportReference(constructed.Definition));
+
+        foreach (var typeArgument in constructed.Arguments)
         {
-            var openTypeReference = AssemblyDefinition.MainModule.ImportReference(clrType.GetGenericTypeDefinition());
-            var genericInstanceType = new GenericInstanceType(openTypeReference);
-
-            foreach (var typeArgument in clrType.GetGenericArguments())
-            {
-                genericInstanceType.GenericArguments.Add(ResolveTypeReference(Compilation.ClrTypeCache.Resolve(typeArgument)));
-            }
-
-            return genericInstanceType;
+            genericInstanceType.GenericArguments.Add(ResolveConstituentTypeReference(typeArgument));
         }
 
-        return AssemblyDefinition.MainModule.ImportReference(clrType);
+        return genericInstanceType;
+    }
+
+    // The reflection importer closes primitives over metadata-style references; rebuild them with intrinsic element types.
+    private MethodReference ImportMethodReference(MethodBase methodBase)
+    {
+        var signature = ClrMethodSignature.Of(methodBase);
+
+        if (signature.IsGenericInstanceMember)
+        {
+            return CreateGenericInstanceMethodReference(signature);
+        }
+
+        var methodReference = AssemblyDefinition.MainModule.ImportReference(methodBase);
+
+        for (var i = 0; i != methodReference.Parameters.Count; ++i)
+        {
+            methodReference.Parameters[i].ParameterType = ResolveConstituentTypeReference(signature.ParameterTypes[i]);
+        }
+
+        if (signature.ReturnType is not null)
+        {
+            methodReference.ReturnType = ResolveConstituentTypeReference(signature.ReturnType);
+        }
+
+        return methodReference;
+    }
+
+    // The reflection importer cannot resolve members of generic instances on a MetadataLoadContext.
+    private MethodReference CreateGenericInstanceMethodReference(ClrMethodSignature signature)
+    {
+        var returnType = signature.ReturnType is null
+            ? AssemblyDefinition.MainModule.TypeSystem.Void
+            : ResolveConstituentTypeReference(signature.ReturnType);
+
+        var methodReference = new MethodReference(signature.Name, returnType, ResolveComplexTypeReference(signature.DeclaringType))
+        {
+            HasThis = !signature.IsStatic
+        };
+
+        foreach (var parameterType in signature.ParameterTypes)
+        {
+            methodReference.Parameters.Add(new ParameterDefinition(ResolveConstituentTypeReference(parameterType)));
+        }
+
+        return methodReference;
     }
 
     private MethodReference ResolveMethodReference(BoundClrInvocationExpression boundClrInvocationExpression)
-    {
-        var methodInfo = boundClrInvocationExpression.MethodInfo;
-        var methodReference = AssemblyDefinition.MainModule.ImportReference(methodInfo);
-        methodReference.ReturnType = ResolveTypeReference(boundClrInvocationExpression.ResultType as ClrTypeSymbol);
-
-        var parameters = methodInfo.GetParameters();
-        for (var i = 0; i != methodReference.Parameters.Count; ++i)
-        {
-            methodReference.Parameters[i].ParameterType
-                = ResolveTypeReference(Compilation.ClrTypeCache.Resolve(parameters[i].ParameterType));
-        }
-
-        return methodReference;
-    }
+        => ImportMethodReference(boundClrInvocationExpression.MethodInfo);
 
     private MethodReference ResolveMethodReference(BoundObjectCreationExpression boundObjectCreationExpression)
-    {
-        var constructorInfo = boundObjectCreationExpression.ConstructorInfo;
-        var methodReference = AssemblyDefinition.MainModule.ImportReference(constructorInfo);
-
-        var parameters = constructorInfo.GetParameters();
-        for (var i = 0; i != methodReference.Parameters.Count; ++i)
-        {
-            methodReference.Parameters[i].ParameterType
-                = ResolveTypeReference(Compilation.ClrTypeCache.Resolve(parameters[i].ParameterType));
-        }
-
-        return methodReference;
-    }
+        => ImportMethodReference(boundObjectCreationExpression.ConstructorInfo);
 
     protected virtual MethodReference ResolveMethodReference(BoundTodlInvocationExpression boundTodlInvocationExpression)
     {
