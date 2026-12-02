@@ -77,6 +77,18 @@ public sealed class StringConcatenationLoweringTests
         outer.BoundArguments[1].Should().BeOfType<BoundVariableExpression>();
     }
 
+    [Fact]
+    public void BinaryExpressionWithUnresolvedOperatorIsLeftUntouched()
+    {
+        var statement = TestUtils
+            .BindStatement<BoundVariableDeclarationStatement>("let a = true + 1;", new DiagnosticBag.Builder())
+            .Accept(new ConstantFoldingBoundTreeRewriter(TestDefaults.ConstantValueFactory, new DiagnosticBag.Builder()))
+            .Accept(new StringConcatenationLoweringBoundTreeRewriter(TestDefaults.ConstantValueFactory))
+            .As<BoundVariableDeclarationStatement>();
+
+        statement.InitializerExpression.Should().BeOfType<BoundBinaryExpression>().Which.Operator.Should().BeNull();
+    }
+
     private static BoundExpression LowerLastVariableInitializer(string statements)
     {
         var blockStatement = TestUtils

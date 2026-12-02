@@ -23,7 +23,7 @@ public partial class Binder
         var body = loopBinder.BindBlockStatementInScope(whileUntilStatement.BlockStatement);
         var negated = whileUntilStatement.WhileOrUntilToken.Kind == SyntaxKind.UntilKeywordToken;
 
-        if (condition.ResultType.SpecialType != Symbols.SpecialType.ClrBoolean)
+        if (condition.ResultType is not null && condition.ResultType.SpecialType != Symbols.SpecialType.ClrBoolean)
         {
             ReportDiagnostic(new Diagnostic()
             {
