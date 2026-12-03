@@ -1,0 +1,88 @@
+name: Publish todl package
+
+on:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Publish even if there are no changes since the last successful run'
+        type: boolean
+        default: false
+  schedule:
+    - cron: '0 6 * * 1' # weekly, Mondays 06:00 UTC
+
+concurrency:
+  group: publish-todl
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish todl package
+    # Scheduled runs always use the default branch; guard manual runs against other refs.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      packages: write
+
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+    - name: Check for changes since last successful run
+      id: changes
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        FORCE: ${{ inputs.force }}
+      run: |
+        if [ "$FORCE" = "true" ]; then
+          echo "Forced run."
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+
+        last_sha=$(gh run list \
+          --workflow publish.yml \
+          --branch main \
+          --status success \
+          --limit 1 \
+          --json headSha \
+          --jq '.[0].headSha // empty')
+
+        if [ -z "$last_sha" ]; then
+          echo "No previous successful run; publishing."
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+        elif ! git cat-file -e "${last_sha}^{commit}" 2>/dev/null; then
+          echo "Last run commit $last_sha is not in history; publishing."
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+        elif git diff --quiet "$last_sha" HEAD -- \
+            src Directory.Build.props global.json version.json \
+            ':(exclude,glob)src/**/*.Tests/**'; then
+          echo "No package changes since $last_sha; skipping publish."
+          echo "changed=false" >> "$GITHUB_OUTPUT"
+        else
+          echo "Package changes since $last_sha:"
+          git diff --stat "$last_sha" HEAD -- \
+            src Directory.Build.props global.json version.json \
+            ':(exclude,glob)src/**/*.Tests/**'
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+        fi
+    - name: Setup .NET
+      if: steps.changes.outputs.changed == 'true'
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: 11.0.x
+    - name: Test
+      if: steps.changes.outputs.changed == 'true'
+      run: dotnet test src --verbosity normal --blame-hang --blame-hang-timeout 30s
+    - name: Pack todl
+      if: steps.changes.outputs.changed == 'true'
+      run: dotnet pack src/Todl/Todl.csproj --configuration Release
+    - name: Push to GitHub Packages
+      if: steps.changes.outputs.changed == 'true'
+      run: >
+        dotnet nuget push "out/Release/Packages/*.nupkg"
+        --source https://nuget.pkg.github.com/ChrisKXu/index.json
+        --api-key ${{ secrets.GITHUB_TOKEN }}
+        --skip-duplicate
