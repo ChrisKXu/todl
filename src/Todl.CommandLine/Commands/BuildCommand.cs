@@ -19,15 +19,20 @@ public class BuildCommand : Command
         var outputPathOption = new Option<string>("--output");
         outputPathOption.Aliases.Add("-o");
 
+        var configurationOption = new Option<string>("--configuration") { DefaultValueFactory = _ => "Debug" };
+        configurationOption.Aliases.Add("-c");
+
         var pathArgument = new Argument<string>("path") { Arity = ArgumentArity.ZeroOrOne };
 
         Add(outputPathOption);
+        Add(configurationOption);
         Add(pathArgument);
 
         SetAction((parseResult) =>
         {
             var path = parseResult.GetValue(pathArgument);
             var outputOption = parseResult.GetValue(outputPathOption);
+            var configuration = parseResult.GetValue(configurationOption)!;
 
             TodlManifest manifest;
             try
@@ -83,7 +88,7 @@ public class BuildCommand : Command
 
             try
             {
-                references = ResolveProjectReferences(manifest, projectDirectory, references);
+                references = ResolveProjectReferences(manifest, projectDirectory, references, configuration);
             }
             catch (Exception ex) when (ex is TodlManifestException or ProjectReferenceException)
             {
@@ -162,7 +167,7 @@ public class BuildCommand : Command
             }
             """);
 
-    private static ResolvedReferences ResolveProjectReferences(TodlManifest manifest, string projectDirectory, ResolvedReferences references)
+    private static ResolvedReferences ResolveProjectReferences(TodlManifest manifest, string projectDirectory, ResolvedReferences references, string configuration)
     {
         var projectReferenceEntries = manifest.NugetPackages
             .Where(entry => entry.Value.Path is not null)
@@ -182,7 +187,7 @@ public class BuildCommand : Command
         foreach (var entry in projectReferenceEntries)
         {
             var csprojPath = ProjectReferenceResolver.ResolveCsprojPath(projectDirectory, entry.Value.Path!, entry.Key);
-            var buildResult = builder.Build(csprojPath, entry.Key);
+            var buildResult = builder.Build(csprojPath, entry.Key, configuration);
             var closure = ProjectReferenceClosureResolver.ResolveClosure(buildResult);
 
             foreach (var assembly in closure)

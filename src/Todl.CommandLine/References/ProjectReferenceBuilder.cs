@@ -32,13 +32,11 @@ internal sealed record ProjectBuildResult
 /// </summary>
 internal sealed class ProjectReferenceBuilder
 {
-    private const string Configuration = "Debug";
-
-    public ProjectBuildResult Build(string csprojPath, string referenceName)
+    public ProjectBuildResult Build(string csprojPath, string referenceName, string configuration)
     {
         var globalProperties = new Dictionary<string, string>
         {
-            ["Configuration"] = Configuration,
+            ["Configuration"] = configuration,
         };
 
         using var collection = new ProjectCollection(globalProperties);

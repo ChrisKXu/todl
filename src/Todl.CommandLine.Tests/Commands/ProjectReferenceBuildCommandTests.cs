@@ -65,6 +65,60 @@ public sealed class ProjectReferenceBuildCommandTests
         runResult.StdOut.Should().Contain("hello from MyLib");
     }
 
+    [Theory]
+    [InlineData(null, "debug-build")]
+    [InlineData("Debug", "debug-build")]
+    [InlineData("Release", "release-build")]
+    public void BuildBuildsLocalProjectReferenceInRequestedConfiguration(string? configuration, string expectedOutput)
+    {
+        using var tempDirectory = new TempDirectory();
+
+        var libDirectory = Directory.CreateDirectory(Path.Combine(tempDirectory.Path, "MyLib")).FullName;
+        File.WriteAllText(Path.Combine(libDirectory, "MyLib.csproj"), """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <TargetFramework>net11.0</TargetFramework>
+              </PropertyGroup>
+            </Project>
+            """);
+        File.WriteAllText(Path.Combine(libDirectory, "Greeter.cs"), """
+            namespace MyLib;
+
+            public static class Greeter
+            {
+            #if DEBUG
+                public static string Greet() => "debug-build";
+            #else
+                public static string Greet() => "release-build";
+            #endif
+            }
+            """);
+
+        var consumerDirectory = Directory.CreateDirectory(Path.Combine(tempDirectory.Path, "consumer")).FullName;
+        File.WriteAllText(Path.Combine(consumerDirectory, "todl.json"), """
+            { "name": "consumer-project", "nugetPackages": { "MyLib": "../MyLib" } }
+            """);
+        File.WriteAllText(Path.Combine(consumerDirectory, "main.tdl"), """
+            import { Console } from System;
+            import { Greeter } from MyLib;
+
+            void Main() {
+                Console.WriteLine(Greeter.Greet());
+            }
+            """);
+
+        var args = configuration is null
+            ? new[] { "build", consumerDirectory }
+            : new[] { "build", consumerDirectory, "--configuration", configuration };
+        var (exitCode, _, stdErr) = Invoke(args);
+
+        exitCode.Should().Be(0, because: stdErr);
+
+        var runResult = RunDotnet(Path.Combine(consumerDirectory, "out", "consumer-project.dll"));
+        runResult.ExitCode.Should().Be(0, because: runResult.StdErr);
+        runResult.StdOut.Should().Contain(expectedOutput);
+    }
+
     [Fact]
     public void BuildWithProjectReferenceFolderContainingNoCsprojReturnsNonZeroAndPrintsDiagnostic()
     {
