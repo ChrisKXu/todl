@@ -19,7 +19,11 @@ public class BuildCommand : Command
         var outputPathOption = new Option<string>("--output");
         outputPathOption.Aliases.Add("-o");
 
-        var configurationOption = new Option<string>("--configuration") { DefaultValueFactory = _ => "Debug" };
+        var configurationOption = new Option<string>("--configuration")
+        {
+            Description = "Configuration used to build local C# project references (Debug or Release). Todl sources are compiled identically in every configuration.",
+            DefaultValueFactory = _ => "Debug"
+        };
         configurationOption.Aliases.Add("-c");
 
         var pathArgument = new Argument<string>("path") { Arity = ArgumentArity.ZeroOrOne };
