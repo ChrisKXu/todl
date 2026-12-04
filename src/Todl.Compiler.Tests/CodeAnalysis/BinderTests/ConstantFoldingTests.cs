@@ -46,6 +46,36 @@ public sealed class ConstantFoldingTests
         value.Should().Be(expectedValue);
     }
 
+    // Invariant: a folded BoundConstant's ResultType must agree with the ConstantValue it carries,
+    // regardless of which operator produced it (e.g. -uint widens to long).
+    [Theory]
+    [InlineData("const a = +10;")]
+    [InlineData("const a = +10U;")]
+    [InlineData("const a = -10;")]
+    [InlineData("const a = -10U;")]
+    [InlineData("const a = -10L;")]
+    [InlineData("const a = -1.0F;")]
+    [InlineData("const a = -1.0;")]
+    [InlineData("const a = !true;")]
+    [InlineData("const a = ~10;")]
+    [InlineData("const a = ~10U;")]
+    [InlineData("const a = ~10L;")]
+    [InlineData("const a = ~10UL;")]
+    [InlineData("const a = 10 + 10;")]
+    [InlineData("const a = true && false;")]
+    [InlineData("const a = \"a\" + \"b\";")]
+    public void FoldedConstantResultTypeMatchesItsValue(string inputText)
+    {
+        var boundConstant = TestUtils
+            .BindStatement<BoundVariableDeclarationStatement>(inputText)
+            .Accept(new ConstantFoldingBoundTreeRewriter(new DiagnosticBag.Builder()))
+            .As<BoundVariableDeclarationStatement>()
+            .InitializerExpression
+            .As<BoundConstant>();
+
+        boundConstant.ResultType.SpecialType.Should().Be(boundConstant.Value.ResultType);
+    }
+
     [Theory]
     [InlineData("const a = 10 + 10;", 20)]
     [InlineData("const a = 10; const b = a + 10;", 20)]

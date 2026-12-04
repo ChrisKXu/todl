@@ -127,7 +127,7 @@ internal sealed class ConstantFoldingBoundTreeRewriter : BoundTreeRewriter
         return BoundNodeFactory.CreateBoundConstant(
             syntaxNode: boundBinaryExpression.SyntaxNode,
             value: value,
-            resultType: left.ResultType);
+            resultType: boundBinaryExpression.ResultType);
     }
 
     public override BoundNode VisitBoundUnaryExpression(BoundUnaryExpression boundUnaryExpression)
@@ -175,7 +175,7 @@ internal sealed class ConstantFoldingBoundTreeRewriter : BoundTreeRewriter
             return BoundNodeFactory.CreateBoundConstant(
                 syntaxNode: boundUnaryExpression.SyntaxNode,
                 value: value,
-                resultType: constant.ResultType);
+                resultType: boundUnaryExpression.ResultType);
         }
 
         if (visitedOperand == boundUnaryExpression.Operand)
