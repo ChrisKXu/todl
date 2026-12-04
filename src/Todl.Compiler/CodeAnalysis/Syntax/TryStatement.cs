@@ -128,7 +128,7 @@ public sealed partial class Parser
         // after 'except', '{' means a general clause; anything else starts a type expression
         if (Current.Kind != SyntaxKind.OpenBraceToken)
         {
-            typeExpression = ParseTypeExpression();
+            typeExpression = ParseTypeExpression(allowArrayRankSpecifiers: true);
 
             if (Current.Kind == SyntaxKind.IdentifierToken)
             {

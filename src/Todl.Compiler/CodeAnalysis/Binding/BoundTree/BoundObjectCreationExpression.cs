@@ -31,7 +31,7 @@ public partial class Binder
 {
     private BoundExpression BindNewExpression(NewExpression newExpression)
     {
-        var boundTypeExpression = BindTypeExpression(newExpression.TypeNameExpression);
+        var boundTypeExpression = BindTypeExpression(newExpression.TypeExpression.BaseTypeExpression);
 
         // Type unresolved (already reported); still bind args, then bail out.
         if (boundTypeExpression.ResultType is null)
@@ -135,9 +135,9 @@ public partial class Binder
         ReportDiagnostic(
             new Diagnostic()
             {
-                Message = $"No matching constructor {newExpression.TypeNameExpression.GetText()} found.",
+                Message = $"No matching constructor {newExpression.TypeExpression.GetText()} found.",
                 Level = DiagnosticLevel.Error,
-                TextLocation = newExpression.TypeNameExpression.GetTextLocation(),
+                TextLocation = newExpression.TypeExpression.GetTextLocation(),
                 ErrorCode = ErrorCode.NoMatchingCandidate
             });
     }

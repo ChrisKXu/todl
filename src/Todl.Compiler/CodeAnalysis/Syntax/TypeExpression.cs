@@ -27,12 +27,12 @@ public sealed class ArrayRankSpecifier : SyntaxNode
 
 public sealed partial class Parser
 {
-    private TypeExpression ParseTypeExpression()
+    private TypeExpression ParseTypeExpression(bool allowArrayRankSpecifiers)
     {
         var nameExpression = ParseNameExpression();
         var arrayRankSpecifiers = ImmutableArray.CreateBuilder<ArrayRankSpecifier>();
 
-        while (Current.Kind == SyntaxKind.OpenBracketToken)
+        while (allowArrayRankSpecifiers && Current.Kind == SyntaxKind.OpenBracketToken)
         {
             arrayRankSpecifiers.Add(ParseArrayRankSpecifier());
         }

@@ -16,7 +16,7 @@ public partial class Binder
 {
     private BoundExpression BindArrayCreationExpression(NewArrayExpression newArrayExpression)
     {
-        var elementTypeExpression = BindTypeExpression(newArrayExpression.ElementTypeNameExpression);
+        var elementTypeExpression = BindTypeExpression(newArrayExpression.ElementTypeExpression.BaseTypeExpression);
         var boundLengthExpression = BindExpression(newArrayExpression.LengthExpression);
 
         if (boundLengthExpression.ResultType is not null
@@ -47,7 +47,7 @@ public partial class Binder
                 {
                     Message = "Array element type cannot be void.",
                     Level = DiagnosticLevel.Error,
-                    TextLocation = newArrayExpression.ElementTypeNameExpression.GetTextLocation(),
+                    TextLocation = newArrayExpression.ElementTypeExpression.GetTextLocation(),
                     ErrorCode = ErrorCode.InvalidArrayElementType
                 });
 
