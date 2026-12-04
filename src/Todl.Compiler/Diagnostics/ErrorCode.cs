@@ -51,6 +51,7 @@ namespace Todl.Compiler.Diagnostics
         JumpOutOfFinally,
         InvalidRankSpecifier,
         InvalidVariableType,
-        InvalidNullableType
+        InvalidNullableType,
+        UntypedNullLiteral
     }
 }
