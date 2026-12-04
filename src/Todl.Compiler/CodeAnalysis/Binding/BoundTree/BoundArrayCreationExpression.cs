@@ -16,7 +16,7 @@ public partial class Binder
 {
     private BoundExpression BindArrayCreationExpression(NewArrayExpression newArrayExpression)
     {
-        var elementTypeExpression = BindTypeExpression(newArrayExpression.ElementTypeExpression.BaseTypeExpression);
+        var elementTypeExpression = BindTypeExpression(newArrayExpression.ElementTypeExpression);
         var boundLengthExpression = BindExpression(newArrayExpression.LengthExpression);
 
         if (boundLengthExpression.ResultType is not null
@@ -57,9 +57,11 @@ public partial class Binder
                 resultType: null);
         }
 
+        var elementType = (ClrTypeSymbol)elementTypeExpression.ResultType;
+
         var rank = 1 + newArrayExpression.ArrayRankSpecifiers.Length;
         var arrayType = GetClrTypeCacheView(newArrayExpression.SyntaxTree)
-            .ResolveArrayType((ClrTypeSymbol)elementTypeExpression.ResultType, rank);
+            .ResolveArrayType(elementType, rank);
 
         return BoundNodeFactory.CreateBoundArrayCreationExpression(
             syntaxNode: newArrayExpression,

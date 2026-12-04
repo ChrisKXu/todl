@@ -224,5 +224,14 @@ public sealed class BoundFunctionMemberTests
         var lastStatement = function.Body.Statements[^1];
         lastStatement.Should().BeOfType<BoundReturnStatement>();
     }
-}
+    [Fact]
+    public void ParameterOfUnknownTypeShouldReportTypeNotFound()
+    {
+        var diagnosticBuilder = new DiagnosticBag.Builder();
+        TestUtils.BindMember<BoundFunctionMember>("void func(UnknownType a) { }", diagnosticBuilder);
 
+        var diagnostic = diagnosticBuilder.Build().Should().ContainSingle().Subject;
+        diagnostic.ErrorCode.Should().Be(ErrorCode.TypeNotFound);
+        diagnostic.Level.Should().Be(DiagnosticLevel.Error);
+    }
+}

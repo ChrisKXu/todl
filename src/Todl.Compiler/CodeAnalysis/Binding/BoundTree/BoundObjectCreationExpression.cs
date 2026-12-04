@@ -31,10 +31,11 @@ public partial class Binder
 {
     private BoundExpression BindNewExpression(NewExpression newExpression)
     {
-        var boundTypeExpression = BindTypeExpression(newExpression.TypeExpression.BaseTypeExpression);
+        var boundTypeExpression = BindTypeExpression(newExpression.TypeExpression);
+        var targetType = boundTypeExpression.ResultType;
 
-        // Type unresolved (already reported); still bind args, then bail out.
-        if (boundTypeExpression.ResultType is null)
+        // Type unresolved or invalid (already reported); still bind args, then bail out.
+        if (targetType is null)
         {
             var invalidBoundArguments = newExpression.Arguments.Items
                 .Select(a => BindExpression(a.Expression))
@@ -49,12 +50,12 @@ public partial class Binder
         if (newExpression.Arguments.Items.IsEmpty || !newExpression.Arguments.Items[0].IsNamedArgument)
         {
             return BindNewExpressionWithPositionalArgumentsInternal(
-                targetType: boundTypeExpression.ResultType,
+                targetType: targetType,
                 newExpression: newExpression);
         }
 
         return BindNewExpressionWithNamedArgumentsInternal(
-            targetType: boundTypeExpression.ResultType,
+            targetType: targetType,
             newExpression: newExpression);
     }
 

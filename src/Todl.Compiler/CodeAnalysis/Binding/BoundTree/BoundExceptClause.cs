@@ -65,18 +65,11 @@ public partial class Binder
     private TypeSymbol BindExceptionType(ExceptClause exceptClause, IReadOnlyList<BoundExceptClause> earlierClauses)
     {
         var typeExpression = exceptClause.TypeExpression;
-        var type = GetClrTypeCacheView(typeExpression.SyntaxTree).ResolveType(typeExpression);
+
+        var type = (ClrTypeSymbol)BindTypeExpression(typeExpression).ResultType;
 
         if (type is null)
         {
-            ReportDiagnostic(new Diagnostic()
-            {
-                Message = $"Type {typeExpression.GetText()} is invalid",
-                ErrorCode = ErrorCode.TypeNotFound,
-                TextLocation = typeExpression.GetTextLocation(),
-                Level = DiagnosticLevel.Error
-            });
-
             return null;
         }
 

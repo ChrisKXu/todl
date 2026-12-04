@@ -103,6 +103,7 @@ public sealed partial class LexerTests
         { SyntaxKind.TildeToken, "~" },
         { SyntaxKind.DotToken, "." },
         { SyntaxKind.CommaToken, "," },
+        { SyntaxKind.QuestionToken, "?" },
         { SyntaxKind.TrueKeywordToken, "true" },
         { SyntaxKind.FalseKeywordToken, "false" },
         { SyntaxKind.OpenBraceToken, "{" },
