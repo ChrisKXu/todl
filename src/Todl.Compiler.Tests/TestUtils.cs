@@ -115,6 +115,11 @@ internal static class TestUtils
         var boundStatement = BindStatement<BoundStatement>(input, diagnosticBuilder);
         diagnosticBuilder.Build().Should().BeEmpty();
 
+        EmitStatementAndVerify(boundStatement, expectedInstructions);
+    }
+
+    internal static void EmitStatementAndVerify(BoundStatement boundStatement, params TestInstruction[] expectedInstructions)
+    {
         var emitter = new TestEmitter();
         emitter.EmitStatement(boundStatement);
         emitter.Emit();

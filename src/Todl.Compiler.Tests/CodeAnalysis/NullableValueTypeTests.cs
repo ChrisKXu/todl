@@ -41,6 +41,15 @@ public sealed class NullableValueTypeTests
     }
 
     [Fact]
+    public void NullLiteralParsesAsAnExpression()
+    {
+        var statement = TestUtils.ParseStatement<VariableDeclarationStatement>("const int? x = null;");
+
+        statement.InitializerExpression.Should().BeOfType<NullLiteralExpression>()
+            .Which.NullKeywordToken.Kind.Should().Be(SyntaxKind.NullKeywordToken);
+    }
+
+    [Fact]
     public void NullableTypesParseInFunctionSignaturesAndNewArrayExpressions()
     {
         var function = TestUtils.ParseMember<FunctionDeclarationMember>("int? F(long? a, int?[] b) { return null; }");
@@ -96,6 +105,7 @@ public sealed class NullableValueTypeTests
     [InlineData("void Main() { const int? a = 1; const int b = a + 1; }", ErrorCode.UnsupportedOperator)]
     [InlineData("void Main() { const bool? a = true; if a { } }", ErrorCode.TypeMismatch)]
     [InlineData("void Main() { const int? a = 1; const int b = a; }", ErrorCode.TypeMismatch)]
+    [InlineData("void Main() { let x = null; }", ErrorCode.UntypedNullLiteral)]
     [InlineData("void? Main() { }", ErrorCode.InvalidNullableType)]
     [InlineData("void Main() { const int?? a = 1; }", ErrorCode.InvalidNullableType)]
     [InlineData("void Main(string? a) { }", ErrorCode.InvalidNullableType)]
@@ -138,6 +148,25 @@ public sealed class NullableValueTypeTests
         statement.Variable.Type.UnderlyingNullableType.Should().BeNull();
     }
 
+    [Theory]
+    [InlineData("const int? a = 1;", ConversionKind.ImplicitNullable)]
+    [InlineData("let long? a = 0L;", ConversionKind.ImplicitNullable)]
+    [InlineData("let bool? a = true;", ConversionKind.ImplicitNullable)]
+    [InlineData("const System::DateTime? a = new System::DateTime(1);", ConversionKind.ImplicitNullable)]
+    [InlineData("const int? a = null;", ConversionKind.NullLiteral)]
+    [InlineData("const System::DateTime? a = null;", ConversionKind.NullLiteral)]
+    [InlineData("const int? a = (null);", ConversionKind.NullLiteral)]
+    public void TypedNullableDeclarationsConvertTheInitializer(string inputText, ConversionKind expectedKind)
+    {
+        var statement = TestUtils.BindStatement<BoundVariableDeclarationStatement>(inputText);
+
+        statement.Variable.Type.IsNullableValueType.Should().BeTrue();
+        var conversion = statement.InitializerExpression.Should().BeOfType<BoundConversionExpression>().Subject;
+        conversion.ConversionKind.Should().Be(expectedKind);
+        conversion.ResultType.Should().BeSameAs(statement.Variable.Type);
+        conversion.Constant.Should().Be(conversion.Operand.Constant || expectedKind == ConversionKind.NullLiteral);
+    }
+
     [Fact]
     public void NullableValueIsKeptWithoutConversionWhenTypesAreIdentical()
     {
@@ -157,7 +186,11 @@ public sealed class NullableValueTypeTests
     }
 
     [Theory]
+    [InlineData("{ let int? x = 1; x = 2; x = null; }")]
+    [InlineData("{ let int?[] xs = new int?[2]; xs[0] = 1; xs[1] = null; }")]
     [InlineData("{ let int? x = 1; let int? y = 2; x = y; }")]
+    [InlineData("{ let int? x = 1; x = (null); }")]
+    [InlineData("{ let x = new Todl::Compiler::Tests::NullableTestHolder(); x.Field = 1; x.Field = null; x.Property = 1.5; }")]
     public void AssignmentsToNullableTargetsBind(string inputText)
     {
         var diagnosticBuilder = new DiagnosticBag.Builder();
@@ -166,8 +199,21 @@ public sealed class NullableValueTypeTests
         diagnosticBuilder.Build().Should().BeEmpty();
     }
 
+    [Fact]
+    public void AssignedValueIsConvertedToTheTargetType()
+    {
+        var block = TestUtils.BindStatement<BoundBlockStatement>("{ let int? x = 1; x = 2; x = null; }");
+
+        block.Statements[1].As<BoundExpressionStatement>().Expression.As<BoundAssignmentExpression>().Right
+            .As<BoundConversionExpression>().ConversionKind.Should().Be(ConversionKind.ImplicitNullable);
+        block.Statements[2].As<BoundExpressionStatement>().Expression.As<BoundAssignmentExpression>().Right
+            .As<BoundConversionExpression>().ConversionKind.Should().Be(ConversionKind.NullLiteral);
+    }
+
     [Theory]
     [InlineData("int? F() { return 1; }", ConversionKind.ImplicitNullable)]
+    [InlineData("int? F() { return null; }", ConversionKind.NullLiteral)]
+    [InlineData("int? F() { return (null); }", ConversionKind.NullLiteral)]
     public void ReturnValuesAreConvertedToTheNullableReturnType(string inputText, ConversionKind expectedKind)
     {
         var function = TestUtils.BindMember<BoundFunctionMember>(inputText);
@@ -251,10 +297,24 @@ public sealed class NullableValueTypeTests
     }
 
     [Theory]
+    [InlineData("const void? v = null;", ErrorCode.InvalidNullableType)]
+    [InlineData("const string? s = null;", ErrorCode.InvalidNullableType)]
+    [InlineData("const object? o = null;", ErrorCode.InvalidNullableType)]
+    [InlineData("const System::Exception? e = null;", ErrorCode.InvalidNullableType)]
+    [InlineData("let x = null;", ErrorCode.UntypedNullLiteral)]
+    [InlineData("const int x = null;", ErrorCode.TypeMismatch)]
+    [InlineData("const string s = null;", ErrorCode.TypeMismatch)]
+    [InlineData("const int[] s = null;", ErrorCode.TypeMismatch)]
     [InlineData("const long? x = 0;", ErrorCode.TypeMismatch)]
     [InlineData("const int? x = 1L;", ErrorCode.TypeMismatch)]
     [InlineData("const int? x = true;", ErrorCode.TypeMismatch)]
     [InlineData("const long? x = 1.5;", ErrorCode.TypeMismatch)]
+    [InlineData("const int x = 1; const int? y = null; const int z = y;", ErrorCode.TypeMismatch)]
+    [InlineData("const int? y = null; const int? z = \"s\";", ErrorCode.TypeMismatch)]
+    [InlineData("const int? y = null; y == null;", ErrorCode.UntypedNullLiteral)]
+    [InlineData("const int? y = null; null != y;", ErrorCode.UntypedNullLiteral)]
+    [InlineData("null;", ErrorCode.UntypedNullLiteral)]
+    [InlineData("const bool b = null == null;", ErrorCode.UntypedNullLiteral)]
     public void InvalidNullableUsesAreReported(string statements, ErrorCode expectedErrorCode)
     {
         var diagnosticBuilder = new DiagnosticBag.Builder();
@@ -268,8 +328,12 @@ public sealed class NullableValueTypeTests
 
     [Theory]
     [InlineData("let int? x = 1; let int y = 2; x = y; y = x;", ErrorCode.TypeMismatch)]
+    [InlineData("let int x = 1; x = null;", ErrorCode.TypeMismatch)]
+    [InlineData("let string s = \"\"; s = null;", ErrorCode.TypeMismatch)]
     [InlineData("let long? x = 1L; x = 1;", ErrorCode.TypeMismatch)]
     [InlineData("let int?[] xs = new int?[1]; xs[0] = 1L;", ErrorCode.TypeMismatch)]
+    [InlineData("let int[] xs = new int[1]; xs[0] = null;", ErrorCode.TypeMismatch)]
+    [InlineData("let int? x = 1; x += null;", ErrorCode.UntypedNullLiteral)]
     public void InvalidAssignmentsToNullableTargetsAreReported(string statements, ErrorCode expectedErrorCode)
     {
         var diagnosticBuilder = new DiagnosticBag.Builder();
@@ -279,6 +343,9 @@ public sealed class NullableValueTypeTests
     }
 
     [Theory]
+    [InlineData("int F() { return null; }", ErrorCode.TypeMismatch)]
+    [InlineData("string F() { return null; }", ErrorCode.TypeMismatch)]
+    [InlineData("void F() { return null; }", ErrorCode.TypeMismatch)]
     [InlineData("long? F() { return 1; }", ErrorCode.TypeMismatch)]
     [InlineData("int? F() { return 1L; }", ErrorCode.TypeMismatch)]
     [InlineData("int F(int? a) { return a; }", ErrorCode.TypeMismatch)]
@@ -304,6 +371,15 @@ public sealed class NullableValueTypeTests
         TestUtils.BindExpression<BoundExpression>(expression, diagnosticBuilder);
 
         diagnosticBuilder.Build().Should().Contain(d => d.Level == DiagnosticLevel.Error);
+    }
+
+    [Fact]
+    public void ConditionOnAnUntypedNullIsReportedWithoutThrowing()
+    {
+        var diagnosticBuilder = new DiagnosticBag.Builder();
+        TestUtils.BindStatement<BoundBlockStatement>("{ if null { } while null { } }", diagnosticBuilder);
+
+        diagnosticBuilder.Build().Should().Contain(d => d.ErrorCode == ErrorCode.UntypedNullLiteral);
     }
 
     [Fact]
@@ -384,5 +460,17 @@ public sealed class NullableValueTypeTests
         var diagnostic = diagnosticBuilder.Build().Should().ContainSingle().Subject;
         diagnostic.ErrorCode.Should().Be(ErrorCode.TypeMismatch);
         diagnostic.Message.Should().Contain("bool");
+    }
+    [Theory]
+    [InlineData("import { NullableTestHelper } from Todl::Compiler::Tests;\nvoid Main() { NullableTestHelper.Pick(null); }")]
+    [InlineData("import { NullableTestHelper } from Todl::Compiler::Tests;\nvoid Main() { NullableTestHelper.Named(first: null, second: true); }")]
+    [InlineData("import { NullableTestHolder } from Todl::Compiler::Tests;\nvoid Main() { new NullableTestHolder(null); }")]
+    [InlineData("import { NullableTestHolder } from Todl::Compiler::Tests;\nvoid Main() { new NullableTestHolder(field: null); }")]
+    public void NullArgumentsToClrMembersAreReportedWithoutThrowing(string inputText)
+    {
+        var diagnosticBuilder = new DiagnosticBag.Builder();
+        TestUtils.BindModule(inputText, diagnosticBuilder);
+
+        diagnosticBuilder.Build().Should().Contain(d => d.ErrorCode == ErrorCode.UntypedNullLiteral);
     }
 }

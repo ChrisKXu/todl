@@ -106,6 +106,7 @@ public sealed partial class LexerTests
         { SyntaxKind.QuestionToken, "?" },
         { SyntaxKind.TrueKeywordToken, "true" },
         { SyntaxKind.FalseKeywordToken, "false" },
+        { SyntaxKind.NullKeywordToken, "null" },
         { SyntaxKind.OpenBraceToken, "{" },
         { SyntaxKind.CloseBraceToken, "}" },
         { SyntaxKind.OpenBracketToken, "[" },

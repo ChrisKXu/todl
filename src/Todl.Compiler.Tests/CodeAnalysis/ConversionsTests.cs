@@ -148,4 +148,15 @@ public sealed class ConversionsTests
         Conversions.ClassifyImplicit(Resolve(SpecialType.ClrInt32), nullableInt64).Exists.Should().BeFalse();
         Conversions.ClassifyImplicit(Resolve(SpecialType.ClrInt64), nullableInt64).Kind.Should().Be(ConversionKind.ImplicitNullable);
     }
+
+    [Fact]
+    public void ClassifyNullLiteralOnlyConvertsToNullableValueTypes()
+    {
+        var cache = TestDefaults.DefaultClrTypeCache;
+
+        Conversions.ClassifyNullLiteral(cache.ResolveNullable(Resolve(SpecialType.ClrInt32))).Kind.Should().Be(ConversionKind.NullLiteral);
+        Conversions.ClassifyNullLiteral(Resolve(SpecialType.ClrInt32)).Exists.Should().BeFalse();
+        Conversions.ClassifyNullLiteral(Resolve(SpecialType.ClrString)).Exists.Should().BeFalse();
+        Conversions.ClassifyNullLiteral(null).Exists.Should().BeFalse();
+    }
 }

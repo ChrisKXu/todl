@@ -1,4 +1,8 @@
+using FluentAssertions;
 using Mono.Cecil.Cil;
+using Todl.Compiler.CodeAnalysis.Binding;
+using Todl.Compiler.CodeAnalysis.Binding.BoundTree;
+using Todl.Compiler.Diagnostics;
 using Xunit;
 
 namespace Todl.Compiler.Tests.CodeGeneration;
@@ -12,6 +16,22 @@ public sealed class EmitNullableConversionTests
             "const int? a = 1;",
             TestInstruction.Create(OpCodes.Ldc_I4_1),
             TestInstruction.Create(OpCodes.Newobj, "System.Void System.Nullable`1<System.Int32>::.ctor(!0)"),
+            TestInstruction.Create(OpCodes.Stloc_0));
+    }
+
+    [Fact]
+    public void TestEmitNullToNullableConversion()
+    {
+        var boundStatement = TestUtils
+            .BindStatement<BoundStatement>("const int? a = null;")
+            .Accept(new ConstantFoldingBoundTreeRewriter(TestDefaults.ConstantValueFactory, new DiagnosticBag.Builder()))
+            .As<BoundStatement>();
+
+        TestUtils.EmitStatementAndVerify(
+            boundStatement,
+            TestInstruction.Create(OpCodes.Ldloca_S, 1),
+            TestInstruction.Create(OpCodes.Initobj, "System.Nullable`1<System.Int32>"),
+            TestInstruction.Create(OpCodes.Ldloc_1),
             TestInstruction.Create(OpCodes.Stloc_0));
     }
 
