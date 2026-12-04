@@ -96,9 +96,18 @@ public partial class Binder
         BoundExpression right,
         bool isTargetWritable)
     {
-        if (isTargetWritable && right.ResultType is not null)
+        if (right.ResultType is not null)
         {
-            CheckAssignmentType(left, right.ResultType);
+            var converted = left.ResultType is null ? null : TryConvertImplicit(right, left.ResultType);
+
+            if (converted is not null)
+            {
+                right = converted;
+            }
+            else if (isTargetWritable)
+            {
+                CheckAssignmentType(left, right.ResultType);
+            }
         }
 
         return BoundNodeFactory.CreateBoundAssignmentExpression(

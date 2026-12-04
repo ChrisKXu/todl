@@ -141,6 +141,35 @@ public sealed class ConstantFoldingTests
     }
 
     [Fact]
+    public void ConstantImplicitNullableConversionFoldsToNullableConstant()
+    {
+        var constantFoldingBoundNodeVisitor = new ConstantFoldingBoundTreeRewriter(TestDefaults.ConstantValueFactory, new DiagnosticBag.Builder());
+        var boundVariableDeclarationStatement = TestUtils
+            .BindStatement<BoundVariableDeclarationStatement>("const int? a = 1;")
+            .Accept(constantFoldingBoundNodeVisitor)
+            .As<BoundVariableDeclarationStatement>();
+
+        boundVariableDeclarationStatement.Variable.Constant.Should().BeTrue();
+        var constant = boundVariableDeclarationStatement.InitializerExpression.Should().BeOfType<BoundConstant>().Subject;
+        constant.ResultType.IsNullableValueType.Should().BeTrue();
+        constant.Value.Should().BeOfType<ConstantNullableValue>().Which.Underlying.Int32Value.Should().Be(1);
+    }
+
+    [Fact]
+    public void NonConstantImplicitNullableConversionIsNotFolded()
+    {
+        var constantFoldingBoundNodeVisitor = new ConstantFoldingBoundTreeRewriter(TestDefaults.ConstantValueFactory, new DiagnosticBag.Builder());
+        var blockStatement = TestUtils
+            .BindStatement<BoundBlockStatement>("{ let x = 1; const int? a = x; }")
+            .Accept(constantFoldingBoundNodeVisitor)
+            .As<BoundBlockStatement>();
+
+        var boundVariableDeclarationStatement = blockStatement.Statements.Last().As<BoundVariableDeclarationStatement>();
+        boundVariableDeclarationStatement.Variable.Constant.Should().BeFalse();
+        boundVariableDeclarationStatement.InitializerExpression.Should().BeOfType<BoundConversionExpression>();
+    }
+
+    [Fact]
     public void PartiallyFoldedConstantTests()
     {
         var inputText = "let a = 10 + 10;";

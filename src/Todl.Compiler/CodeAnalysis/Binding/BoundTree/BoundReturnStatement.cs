@@ -20,7 +20,9 @@ public partial class Binder
         BoundExpression boundReturnValueExpression = null;
         if (returnStatement.ReturnValueExpression != null)
         {
-            boundReturnValueExpression = BindExpression(returnStatement.ReturnValueExpression);
+            boundReturnValueExpression = IsInFunction
+                ? BindExpressionWithTargetType(returnStatement.ReturnValueExpression, FunctionSymbol.ReturnType)
+                : BindExpression(returnStatement.ReturnValueExpression);
         }
 
         var boundReturnStatement = BoundNodeFactory.CreateBoundReturnStatement(
