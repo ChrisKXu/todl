@@ -52,6 +52,7 @@ namespace Todl.Compiler.Diagnostics
         InvalidRankSpecifier,
         InvalidVariableType,
         InvalidNullableType,
-        UntypedNullLiteral
+        UntypedNullLiteral,
+        AmbiguousCall
     }
 }
