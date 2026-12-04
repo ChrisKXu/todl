@@ -14,7 +14,7 @@ public sealed class NewArrayExpressionTests
         var newArrayExpression = TestUtils.ParseExpression<NewArrayExpression>(inputText);
 
         newArrayExpression.NewKeywordToken.Kind.Should().Be(SyntaxKind.NewKeywordToken);
-        newArrayExpression.ElementTypeNameExpression.GetText().Should().Be("int");
+        newArrayExpression.ElementTypeExpression.GetText().Should().Be("int");
         newArrayExpression.LengthExpression.GetText().Should().Be("5");
         newArrayExpression.ArrayRankSpecifiers.Should().BeEmpty();
     }
@@ -25,7 +25,7 @@ public sealed class NewArrayExpressionTests
         var inputText = "new System::Int32[5]";
         var newArrayExpression = TestUtils.ParseExpression<NewArrayExpression>(inputText);
 
-        newArrayExpression.ElementTypeNameExpression.GetText().Should().Be("System::Int32");
+        newArrayExpression.ElementTypeExpression.GetText().Should().Be("System::Int32");
         newArrayExpression.LengthExpression.GetText().Should().Be("5");
     }
 
@@ -45,7 +45,7 @@ public sealed class NewArrayExpressionTests
         var inputText = "new int[3][]";
         var newArrayExpression = TestUtils.ParseExpression<NewArrayExpression>(inputText);
 
-        newArrayExpression.ElementTypeNameExpression.GetText().Should().Be("int");
+        newArrayExpression.ElementTypeExpression.GetText().Should().Be("int");
         newArrayExpression.LengthExpression.GetText().Should().Be("3");
         newArrayExpression.ArrayRankSpecifiers.Should().HaveCount(1);
     }
@@ -56,7 +56,7 @@ public sealed class NewArrayExpressionTests
         var inputText = "new System::Exception()";
         var newExpression = TestUtils.ParseExpression<NewExpression>(inputText);
 
-        newExpression.TypeNameExpression.GetText().Should().Be("System::Exception");
+        newExpression.TypeExpression.GetText().Should().Be("System::Exception");
     }
 
     [Fact]

@@ -34,14 +34,14 @@ public sealed partial class Parser
         return new()
         {
             SyntaxTree = syntaxTree,
-            ParameterType = ParseTypeExpression(),
+            ParameterType = ParseTypeExpression(allowArrayRankSpecifiers: true),
             Identifier = ExpectToken(SyntaxKind.IdentifierToken)
         };
     }
 
     private FunctionDeclarationMember ParseFunctionDeclarationMember()
     {
-        var returnType = ParseTypeExpression();
+        var returnType = ParseTypeExpression(allowArrayRankSpecifiers: true);
         var name = ExpectToken(SyntaxKind.IdentifierToken);
         var parameters = ParseCommaSeparatedSyntaxList(ParseParemeter);
         var body = ParseBlockStatement();

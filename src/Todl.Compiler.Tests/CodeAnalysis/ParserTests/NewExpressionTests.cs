@@ -24,7 +24,7 @@ public sealed class NewExpressionTests
         var newExpression = TestUtils.ParseExpression<NewExpression>(inputText);
 
         PerformBasicValidationForNewExpression(newExpression);
-        newExpression.TypeNameExpression.GetText().Should().Be("System::Exception");
+        newExpression.TypeExpression.GetText().Should().Be("System::Exception");
         newExpression.Arguments.Items.Should().BeEmpty();
     }
 
@@ -35,7 +35,7 @@ public sealed class NewExpressionTests
         var newExpression = TestUtils.ParseExpression<NewExpression>(inputText);
 
         PerformBasicValidationForNewExpression(newExpression);
-        newExpression.TypeNameExpression.GetText().Should().Be("System::Uri");
+        newExpression.TypeExpression.GetText().Should().Be("System::Uri");
         newExpression.Arguments.Items.Should().SatisfyRespectively(argument =>
         {
             argument.IsNamedArgument.Should().BeFalse();
@@ -50,7 +50,7 @@ public sealed class NewExpressionTests
         var newExpression = TestUtils.ParseExpression<NewExpression>(inputText);
 
         PerformBasicValidationForNewExpression(newExpression);
-        newExpression.TypeNameExpression.GetText().Should().Be("System::Uri");
+        newExpression.TypeExpression.GetText().Should().Be("System::Uri");
         newExpression.Arguments.Items.Should().SatisfyRespectively(argument =>
         {
             argument.IsNamedArgument.Should().BeTrue();
@@ -66,7 +66,7 @@ public sealed class NewExpressionTests
         var newExpression = TestUtils.ParseExpression<NewExpression>(inputText);
 
         PerformBasicValidationForNewExpression(newExpression);
-        newExpression.TypeNameExpression.GetText().Should().Be("System::Uri");
+        newExpression.TypeExpression.GetText().Should().Be("System::Uri");
 
         newExpression.Arguments.Items.Should().SatisfyRespectively(
             _0 =>
@@ -88,7 +88,7 @@ public sealed class NewExpressionTests
         var newExpression = TestUtils.ParseExpression<NewExpression>(inputText);
 
         PerformBasicValidationForNewExpression(newExpression);
-        newExpression.TypeNameExpression.GetText().Should().Be("System::Uri");
+        newExpression.TypeExpression.GetText().Should().Be("System::Uri");
 
         newExpression.Arguments.Items.Should().SatisfyRespectively(
             uriString =>

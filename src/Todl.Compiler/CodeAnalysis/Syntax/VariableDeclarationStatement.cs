@@ -27,7 +27,7 @@ namespace Todl.Compiler.CodeAnalysis.Syntax
             // A type precedes the name when it starts with a type keyword, or an identifier not followed by '=' ('let uint = 1;' names a variable).
             var typeExpression = SyntaxFacts.BuiltInTypes.Contains(Current.Kind)
                 || (Current.Kind == SyntaxKind.IdentifierToken && Peak.Kind != SyntaxKind.EqualsToken)
-                ? this.ParseTypeExpression()
+                ? this.ParseTypeExpression(allowArrayRankSpecifiers: true)
                 : null;
 
             var identifierToken = this.ExpectToken(SyntaxKind.IdentifierToken);

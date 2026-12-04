@@ -7,7 +7,7 @@ namespace Todl.Compiler.CodeAnalysis.Syntax;
 public sealed class NewExpression : Expression
 {
     public SyntaxToken NewKeywordToken { get; internal init; }
-    public NameExpression TypeNameExpression { get; internal init; }
+    public TypeExpression TypeExpression { get; internal init; }
     public CommaSeparatedSyntaxList<Argument> Arguments { get; internal init; }
 
     public override TextSpan Text => TextSpan.FromBounds(NewKeywordToken.Span.Start, Arguments.Text.End);
@@ -18,11 +18,11 @@ public sealed partial class Parser
     private Expression ParseNewExpression()
     {
         var newKeywordToken = ExpectToken(SyntaxKind.NewKeywordToken);
-        var typeNameExpression = ParseNameExpression();
+        var typeExpression = ParseTypeExpression(allowArrayRankSpecifiers: false);
 
         if (Current.Kind == SyntaxKind.OpenBracketToken)
         {
-            return ParseNewArrayExpression(newKeywordToken, typeNameExpression);
+            return ParseNewArrayExpression(newKeywordToken, typeExpression);
         }
 
         var arguments = ParseCommaSeparatedSyntaxList(ParseArgument);
@@ -43,7 +43,7 @@ public sealed partial class Parser
         {
             SyntaxTree = syntaxTree,
             NewKeywordToken = newKeywordToken,
-            TypeNameExpression = typeNameExpression,
+            TypeExpression = typeExpression,
             Arguments = arguments
         };
     }
