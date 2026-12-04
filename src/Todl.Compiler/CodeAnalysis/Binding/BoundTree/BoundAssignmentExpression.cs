@@ -64,24 +64,32 @@ public partial class Binder
     {
         var boundAssignmentOperator = BoundAssignmentExpression.MatchAssignmentOperator(assignmentExpression.AssignmentOperator.Kind);
         var isSimpleAssignment = boundAssignmentOperator.SyntaxKind == SyntaxKind.EqualsToken;
-        var right = BindExpression(assignmentExpression.Right);
+        BoundExpression left;
+        BoundExpression right;
 
-        // A REPL assignment declares a new variable; this must happen before the
-        // left side is bound so the simple name resolves instead of reporting an
-        // undeclared variable.
+        // A REPL assignment declares a new variable from the right side (no target type),
+        // before the left side is bound so the simple name resolves.
         if (assignmentExpression.Left is SimpleNameExpression simpleNameExpression
             && Scope.LookupVariable(simpleNameExpression.CanonicalName) is null
             && isSimpleAssignment
             && AllowVariableDeclarationInAssignment)
         {
+            right = BindExpression(assignmentExpression.Right);
             Scope.DeclareVariable(new ReplVariableSymbol()
             {
                 AssignmentExpression = assignmentExpression,
                 BoundInitializer = right
             });
+            left = BindExpression(assignmentExpression.Left);
+        }
+        else
+        {
+            left = BindExpression(assignmentExpression.Left);
+            right = isSimpleAssignment
+                ? BindExpressionWithTargetType(assignmentExpression.Right, left.ResultType)
+                : BindExpression(assignmentExpression.Right);
         }
 
-        var left = BindExpression(assignmentExpression.Left);
         var isTargetWritable = CheckAssignmentTarget(left);
 
         return isSimpleAssignment
@@ -96,18 +104,9 @@ public partial class Binder
         BoundExpression right,
         bool isTargetWritable)
     {
-        if (right.ResultType is not null)
+        if (isTargetWritable && right.ResultType is not null)
         {
-            var converted = TryConvertImplicit(right, left.ResultType);
-
-            if (converted is not null)
-            {
-                right = converted;
-            }
-            else if (isTargetWritable)
-            {
-                CheckAssignmentType(left, right.ResultType);
-            }
+            CheckAssignmentType(left, right.ResultType);
         }
 
         return BoundNodeFactory.CreateBoundAssignmentExpression(

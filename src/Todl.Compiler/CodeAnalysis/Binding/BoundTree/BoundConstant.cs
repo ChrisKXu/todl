@@ -25,8 +25,75 @@ public partial class Binder
             SyntaxKind.StringToken => BindStringConstant(literalExpression),
             SyntaxKind.TrueKeywordToken or SyntaxKind.FalseKeywordToken
                 => BindBooleanConstant(literalExpression),
+            SyntaxKind.NullKeywordToken => BindNullConstant(literalExpression),
             _ => ReportUnsupportedLiteral(literalExpression)
         };
+
+    // The null literal has no type of its own (ResultType is null); it is only valid once converted to a target nullable value type.
+    private static bool IsUntypedNull(BoundExpression expression)
+        => expression is BoundConstant { Value: ConstantNullValue, ResultType: null };
+
+    private static BoundConstant CreateUntypedNullConstant(LiteralExpression nullLiteralExpression)
+        => BoundNodeFactory.CreateBoundConstant(
+            syntaxNode: nullLiteralExpression,
+            value: ConstantValueFactory.Null,
+            resultType: null);
+
+    // Binds a null literal where no target type is available.
+    private BoundConstant BindNullConstant(LiteralExpression nullLiteralExpression)
+    {
+        ReportDiagnostic(new Diagnostic()
+        {
+            Message = "The null literal has no type here; it is only valid where a nullable value type (T?) is expected.",
+            Level = DiagnosticLevel.Error,
+            TextLocation = nullLiteralExpression.GetTextLocation(),
+            ErrorCode = ErrorCode.UntypedNullLiteral
+        });
+
+        return CreateUntypedNullConstant(nullLiteralExpression);
+    }
+
+    private static LiteralExpression AsNullLiteral(Expression expression)
+        => UnwrapParentheses(expression) is LiteralExpression { LiteralToken.Kind: SyntaxKind.NullKeywordToken } nullLiteral
+            ? nullLiteral
+            : null;
+
+    // Binds an expression whose target type is only known later; a null literal is left untyped and not reported.
+    private BoundExpression BindExpressionDeferringNullLiteral(Expression expression)
+        => AsNullLiteral(expression) is { } nullLiteral
+            ? CreateUntypedNullConstant(nullLiteral)
+            : BindExpression(expression);
+
+    private static Expression UnwrapParentheses(Expression expression)
+    {
+        while (expression is ParethesizedExpression parethesizedExpression)
+        {
+            expression = parethesizedExpression.InnerExpression;
+        }
+
+        return expression;
+    }
+
+    private BoundExpression ConvertNullLiteral(BoundExpression nullLiteral, TypeSymbol targetType)
+    {
+        var converted = ApplyConversion(nullLiteral, Conversions.ClassifyNullLiteral(targetType), targetType);
+        if (converted is not null)
+        {
+            return converted;
+        }
+
+        ReportDiagnostic(new Diagnostic()
+        {
+            Message = targetType is null
+                ? "The null literal has no type here; it is only valid where a nullable value type (T?) is expected."
+                : $"Cannot convert null to type {targetType}; null is only valid for nullable value types (T?).",
+            Level = DiagnosticLevel.Error,
+            TextLocation = nullLiteral.SyntaxNode.GetTextLocation(),
+            ErrorCode = targetType is null ? ErrorCode.UntypedNullLiteral : ErrorCode.TypeMismatch
+        });
+
+        return nullLiteral;
+    }
 
     // We might want to optimize this later but this does the job for now
     private ConstantValue CreateConstantIntegerValue(string input, int @base)

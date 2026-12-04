@@ -67,6 +67,14 @@ public partial class Binder
 
         var clrType = (targetType as ClrTypeSymbol).ClrType;
         var boundArguments = newExpression.Arguments.Items.Select(a => BindExpression(a.Expression)).ToImmutableArray();
+
+        if (boundArguments.Any(a => a.ResultType is null))
+        {
+            return BoundNodeFactory.CreateBoundInvalidObjectCreationExpression(
+                syntaxNode: newExpression,
+                boundArguments: boundArguments);
+        }
+
         var argumentTypes = boundArguments.Select(b => (b.ResultType as ClrTypeSymbol).ClrType).ToArray();
 
         var constructorInfo = clrType.GetConstructor(argumentTypes);
@@ -102,6 +110,14 @@ public partial class Binder
         var argumentsDictionary = arguments.Items.ToDictionary(
             keySelector: a => a.Identifier.Value.Text.ToString(),
             elementSelector: a => BindExpression(a.Expression));
+
+        if (argumentsDictionary.Values.Any(a => a.ResultType is null))
+        {
+            return BoundNodeFactory.CreateBoundInvalidObjectCreationExpression(
+                syntaxNode: newExpression,
+                boundArguments: argumentsDictionary.Values.ToImmutableArray());
+        }
+
         var nameAndTypes = argumentsDictionary.Select(a => new Tuple<string, Type>(a.Key, ((ClrTypeSymbol)a.Value.ResultType).ClrType)).ToHashSet();
 
         var constructorInfo = candidates.FirstOrDefault(c =>

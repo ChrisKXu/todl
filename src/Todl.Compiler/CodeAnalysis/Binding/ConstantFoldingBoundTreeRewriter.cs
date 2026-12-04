@@ -202,6 +202,14 @@ internal sealed class ConstantFoldingBoundTreeRewriter : BoundTreeRewriter
                 resultType: boundConversionExpression.ResultType);
         }
 
+        if (boundConversionExpression.ConversionKind == ConversionKind.NullLiteral)
+        {
+            return BoundNodeFactory.CreateBoundConstant(
+                syntaxNode: boundConversionExpression.SyntaxNode,
+                value: ConstantValueFactory.CreateEmptyNullable(boundConversionExpression.ResultType.UnderlyingNullableType.SpecialType),
+                resultType: boundConversionExpression.ResultType);
+        }
+
         return operand == boundConversionExpression.Operand
             ? boundConversionExpression
             : BoundNodeFactory.CreateBoundConversionExpression(

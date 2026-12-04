@@ -125,6 +125,7 @@ public sealed partial class Parser
             case SyntaxKind.StringToken:
             case SyntaxKind.TrueKeywordToken:
             case SyntaxKind.FalseKeywordToken:
+            case SyntaxKind.NullKeywordToken:
                 baseExpression = new LiteralExpression()
                 {
                     SyntaxTree = syntaxTree,

@@ -38,7 +38,8 @@ public partial class Binder
                 Level = DiagnosticLevel.Error
             });
         }
-        else if (!boundReturnStatement.ReturnType.Equals(FunctionSymbol.ReturnType))
+        else if (!IsUntypedNull(boundReturnValueExpression)
+            && !boundReturnStatement.ReturnType.Equals(FunctionSymbol.ReturnType))
         {
             ReportDiagnostic(new Diagnostic()
             {
