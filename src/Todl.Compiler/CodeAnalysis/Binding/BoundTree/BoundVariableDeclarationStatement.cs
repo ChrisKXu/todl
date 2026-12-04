@@ -18,8 +18,10 @@ public partial class Binder
     private BoundVariableDeclarationStatement BindVariableDeclarationStatement(
         VariableDeclarationStatement variableDeclarationStatement)
     {
-        var initializerExpression = BindExpression(variableDeclarationStatement.InitializerExpression);
         var declaredType = BindDeclaredVariableType(variableDeclarationStatement.TypeExpression);
+        var initializerExpression = declaredType is null
+            ? BindExpression(variableDeclarationStatement.InitializerExpression)
+            : BindExpressionWithTargetType(variableDeclarationStatement.InitializerExpression, declaredType);
 
         if (declaredType is not null
             && initializerExpression.ResultType is not null

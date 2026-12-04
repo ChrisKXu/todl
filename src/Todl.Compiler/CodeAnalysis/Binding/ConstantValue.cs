@@ -34,6 +34,13 @@ public static class ConstantValueFactory
 
     public static readonly ConstantNullValue Null = new() { ResultType = SpecialType.ClrObject };
 
+    public static ConstantNullableValue CreateNullable(ConstantValue underlying)
+        => new()
+        {
+            ResultType = underlying.ResultType,
+            Underlying = underlying
+        };
+
     public static ConstantStringValue Create(string value)
         => new()
         {
@@ -113,6 +120,19 @@ public sealed class ConstantNullValue : ConstantValue
 
     public override bool Equals(object obj)
         => ReferenceEquals(this, obj) || obj is null;
+}
+
+public sealed class ConstantNullableValue : ConstantValue
+{
+    public ConstantValue Underlying { get; internal init; }
+
+    public bool HasValue => Underlying is not null;
+
+    public override bool Equals(object obj)
+        => ReferenceEquals(this, obj)
+            || (obj is ConstantNullableValue other
+                && ResultType.Equals(other.ResultType)
+                && Equals(Underlying, other.Underlying));
 }
 
 public sealed class ConstantStringValue : ConstantValue
