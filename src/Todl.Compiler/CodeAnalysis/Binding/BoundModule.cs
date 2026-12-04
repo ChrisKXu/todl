@@ -22,7 +22,7 @@ internal sealed class BoundModule
         DiagnosticBag.Builder diagnosticBuilder)
     {
         syntaxTrees ??= Array.Empty<SyntaxTree>();
-        var constantValueFactory = new ConstantValueFactory(clrTypeCache.BuiltInTypes);
+        var constantValueFactory = new ConstantValueFactory();
         var binder = Binder.CreateModuleBinder(clrTypeCache, constantValueFactory, diagnosticBuilder);
         var entryPointType = binder.BindEntryPointTypeDefinition(syntaxTrees);
 

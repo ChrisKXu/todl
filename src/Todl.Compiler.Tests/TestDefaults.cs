@@ -47,6 +47,6 @@ static class TestDefaults
         }
 
         DefaultClrTypeCache = ClrTypeCache.FromAssemblies(assemblies: MetadataLoadContext.GetAssemblies(), MetadataLoadContext.CoreAssembly);
-        ConstantValueFactory = new ConstantValueFactory(DefaultClrTypeCache.BuiltInTypes);
+        ConstantValueFactory = new ConstantValueFactory();
     }
 }

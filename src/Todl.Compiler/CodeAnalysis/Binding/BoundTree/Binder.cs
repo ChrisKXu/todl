@@ -190,7 +190,7 @@ public partial class Binder
         public ScriptBinder(ClrTypeCache clrTypeCache, DiagnosticBag.Builder diagnosticBuilder)
         {
             ClrTypeCache = clrTypeCache;
-            ConstantValueFactory = new(clrTypeCache.BuiltInTypes);
+            ConstantValueFactory = new();
             DiagnosticBuilder = diagnosticBuilder;
         }
 

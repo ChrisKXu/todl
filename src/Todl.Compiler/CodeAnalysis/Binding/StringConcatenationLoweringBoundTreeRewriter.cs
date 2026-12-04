@@ -60,7 +60,7 @@ internal sealed class StringConcatenationLoweringBoundTreeRewriter : BoundTreeRe
             operands[^1] = BoundNodeFactory.CreateBoundConstant(
                 syntaxNode: previousConstant.SyntaxNode,
                 value: mergedValue,
-                resultType: mergedValue.ResultType);
+                resultType: operand.ResultType);
             return;
         }
 

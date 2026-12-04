@@ -5,7 +5,7 @@ namespace Todl.Compiler.CodeAnalysis.Binding;
 
 public abstract class ConstantValue
 {
-    public virtual TypeSymbol ResultType { get; internal init; }
+    public virtual SpecialType ResultType { get; internal init; }
 
     public virtual string StringValue => throw new InvalidOperationException();
 
@@ -26,27 +26,24 @@ public abstract class ConstantValue
 
 public sealed class ConstantValueFactory
 {
-    private readonly BuiltInTypes builtInTypes;
     private readonly ConstantBooleanValue trueValue;
     private readonly ConstantBooleanValue falseValue;
 
     public ConstantNullValue Null { get; }
 
-    public ConstantValueFactory(BuiltInTypes builtInTypes)
+    public ConstantValueFactory()
     {
-        this.builtInTypes = builtInTypes;
+        trueValue = new() { ResultType = SpecialType.ClrBoolean, Value = true };
+        falseValue = new() { ResultType = SpecialType.ClrBoolean, Value = false };
 
-        trueValue = new() { ResultType = builtInTypes.Boolean, Value = true };
-        falseValue = new() { ResultType = builtInTypes.Boolean, Value = false };
-
-        Null = new() { ResultType = builtInTypes.Object };
+        Null = new() { ResultType = SpecialType.ClrObject };
     }
 
     public ConstantStringValue Create(string value)
         => new()
         {
             Value = value,
-            ResultType = builtInTypes.String
+            ResultType = SpecialType.ClrString
         };
 
     public ConstantBooleanValue Create(bool value)
@@ -56,42 +53,42 @@ public sealed class ConstantValueFactory
         => new()
         {
             Value = value,
-            ResultType = builtInTypes.Float
+            ResultType = SpecialType.ClrFloat
         };
 
     public ConstantDoubleValue Create(double value)
         => new()
         {
             Value = value,
-            ResultType = builtInTypes.Double
+            ResultType = SpecialType.ClrDouble
         };
 
     public ConstantInt32Value Create(int value)
         => new()
         {
             Value = value,
-            ResultType = builtInTypes.Int32
+            ResultType = SpecialType.ClrInt32
         };
 
     public ConstantUInt32Value Create(uint value)
         => new()
         {
             Value = value,
-            ResultType = builtInTypes.UInt32
+            ResultType = SpecialType.ClrUInt32
         };
 
     public ConstantInt64Value Create(long value)
         => new()
         {
             Value = value,
-            ResultType = builtInTypes.Int64
+            ResultType = SpecialType.ClrInt64
         };
 
     public ConstantUInt64Value Create(ulong value)
         => new()
         {
             Value = value,
-            ResultType = builtInTypes.UInt64
+            ResultType = SpecialType.ClrUInt64
         };
 
     // Dispatches an arbitrary raw CLR value (e.g. FieldInfo.GetRawConstantValue()) to the matching
