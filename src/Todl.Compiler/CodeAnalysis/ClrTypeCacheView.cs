@@ -45,6 +45,9 @@ public sealed class ClrTypeCacheView
             : type;
     }
 
+    public ClrTypeSymbol ResolveSpecialType(SpecialType specialType)
+        => clrTypeCache.ResolveSpecialType(specialType);
+
     internal ClrTypeSymbol ResolveArrayType(ClrTypeSymbol elementType, int rank)
     {
         if (elementType is null)

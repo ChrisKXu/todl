@@ -82,8 +82,8 @@ public sealed class StringConcatenationLoweringTests
     {
         var statement = TestUtils
             .BindStatement<BoundVariableDeclarationStatement>("let a = true + 1;", new DiagnosticBag.Builder())
-            .Accept(new ConstantFoldingBoundTreeRewriter(TestDefaults.ConstantValueFactory, new DiagnosticBag.Builder()))
-            .Accept(new StringConcatenationLoweringBoundTreeRewriter(TestDefaults.ConstantValueFactory))
+            .Accept(new ConstantFoldingBoundTreeRewriter(new DiagnosticBag.Builder()))
+            .Accept(new StringConcatenationLoweringBoundTreeRewriter())
             .As<BoundVariableDeclarationStatement>();
 
         statement.InitializerExpression.Should().BeOfType<BoundBinaryExpression>().Which.Operator.Should().BeNull();
@@ -93,8 +93,8 @@ public sealed class StringConcatenationLoweringTests
     {
         var blockStatement = TestUtils
             .BindStatement<BoundBlockStatement>("{ " + statements + " }")
-            .Accept(new ConstantFoldingBoundTreeRewriter(TestDefaults.ConstantValueFactory, new DiagnosticBag.Builder()))
-            .Accept(new StringConcatenationLoweringBoundTreeRewriter(TestDefaults.ConstantValueFactory))
+            .Accept(new ConstantFoldingBoundTreeRewriter(new DiagnosticBag.Builder()))
+            .Accept(new StringConcatenationLoweringBoundTreeRewriter())
             .As<BoundBlockStatement>();
 
         return blockStatement.Statements.Last()

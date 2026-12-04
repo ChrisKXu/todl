@@ -15,9 +15,6 @@ public partial class Binder
     public virtual ClrTypeCache ClrTypeCache
         => Parent?.ClrTypeCache;
 
-    public virtual ConstantValueFactory ConstantValueFactory
-        => Parent?.ConstantValueFactory;
-
     public virtual bool AllowVariableDeclarationInAssignment
         => Parent.AllowVariableDeclarationInAssignment;
 
@@ -58,8 +55,8 @@ public partial class Binder
             Scope = BoundScope.GlobalScope
         };
 
-    public static Binder CreateModuleBinder(ClrTypeCache clrTypeCache, ConstantValueFactory constantValueFactory, DiagnosticBag.Builder diagnosticBuilder)
-        => new ModuleBinder(clrTypeCache, constantValueFactory, diagnosticBuilder)
+    public static Binder CreateModuleBinder(ClrTypeCache clrTypeCache, DiagnosticBag.Builder diagnosticBuilder)
+        => new ModuleBinder(clrTypeCache, diagnosticBuilder)
         {
             Scope = BoundScope.GlobalScope.CreateChildScope(BoundScopeKind.Module)
         };
@@ -190,28 +187,24 @@ public partial class Binder
         public ScriptBinder(ClrTypeCache clrTypeCache, DiagnosticBag.Builder diagnosticBuilder)
         {
             ClrTypeCache = clrTypeCache;
-            ConstantValueFactory = new(clrTypeCache.BuiltInTypes);
             DiagnosticBuilder = diagnosticBuilder;
         }
 
         public override bool AllowVariableDeclarationInAssignment => true;
         public override ClrTypeCache ClrTypeCache { get; }
-        public override ConstantValueFactory ConstantValueFactory { get; }
         public override DiagnosticBag.Builder DiagnosticBuilder { get; }
     }
 
     internal sealed class ModuleBinder : Binder
     {
-        public ModuleBinder(ClrTypeCache clrTypeCache, ConstantValueFactory constantValueFactory, DiagnosticBag.Builder diagnosticBuilder)
+        public ModuleBinder(ClrTypeCache clrTypeCache, DiagnosticBag.Builder diagnosticBuilder)
         {
             ClrTypeCache = clrTypeCache;
-            ConstantValueFactory = constantValueFactory;
             DiagnosticBuilder = diagnosticBuilder;
         }
 
         public override bool AllowVariableDeclarationInAssignment => false;
         public override ClrTypeCache ClrTypeCache { get; }
-        public override ConstantValueFactory ConstantValueFactory { get; }
         public override DiagnosticBag.Builder DiagnosticBuilder { get; }
     }
 

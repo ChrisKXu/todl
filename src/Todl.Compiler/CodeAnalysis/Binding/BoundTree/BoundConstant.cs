@@ -96,7 +96,7 @@ public partial class Binder
         return BoundNodeFactory.CreateBoundConstant(
             syntaxNode: literalExpression,
             value: value,
-            resultType: value.ResultType);
+            resultType: GetClrTypeCacheView(literalExpression.SyntaxTree).ResolveSpecialType(value.ResultType));
     }
 
     private BoundConstant BindStringConstant(LiteralExpression literalExpression)
@@ -141,7 +141,8 @@ public partial class Binder
         return BoundNodeFactory.CreateBoundConstant(
             syntaxNode: literalExpression,
             value: stringValue,
-            resultType: stringValue.ResultType);
+            resultType: GetClrTypeCacheView(literalExpression.SyntaxTree)
+                .ResolveSpecialType(stringValue.ResultType));
     }
 
     private BoundConstant BindBooleanConstant(LiteralExpression literalExpression)
@@ -150,7 +151,8 @@ public partial class Binder
         return BoundNodeFactory.CreateBoundConstant(
             syntaxNode: literalExpression,
             value: value,
-            resultType: value.ResultType);
+            resultType: GetClrTypeCacheView(literalExpression.SyntaxTree)
+                .ResolveSpecialType(value.ResultType));
     }
 
     private BoundConstant ReportUnsupportedLiteral(LiteralExpression literalExpression)
@@ -167,6 +169,7 @@ public partial class Binder
         return BoundNodeFactory.CreateBoundConstant(
             syntaxNode: literalExpression,
             value: ConstantValueFactory.Null,
-            resultType: ConstantValueFactory.Null.ResultType);
+            resultType: GetClrTypeCacheView(literalExpression.SyntaxTree)
+                .ResolveSpecialType(ConstantValueFactory.Null.ResultType));
     }
 }

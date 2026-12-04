@@ -8,12 +8,10 @@ namespace Todl.Compiler.CodeAnalysis.Binding;
 internal sealed class ConstantFoldingBoundTreeRewriter : BoundTreeRewriter
 {
     private readonly Dictionary<VariableSymbol, BoundConstant> constantMap = new();
-    private readonly ConstantValueFactory constantValueFactory;
     private readonly DiagnosticBag.Builder diagnosticBuilder;
 
-    public ConstantFoldingBoundTreeRewriter(ConstantValueFactory constantValueFactory, DiagnosticBag.Builder diagnosticBuilder)
+    public ConstantFoldingBoundTreeRewriter(DiagnosticBag.Builder diagnosticBuilder)
     {
-        this.constantValueFactory = constantValueFactory;
         this.diagnosticBuilder = diagnosticBuilder;
     }
 
@@ -71,51 +69,51 @@ internal sealed class ConstantFoldingBoundTreeRewriter : BoundTreeRewriter
             BoundBinaryOperatorKind.NumericAddition
                 => (l, r) switch
                 {
-                    (ConstantInt32Value a, ConstantInt32Value b) => constantValueFactory.Create(a.Int32Value + b.Int32Value),
-                    (ConstantInt64Value a, ConstantInt64Value b) => constantValueFactory.Create(a.Int64Value + b.Int64Value),
-                    (ConstantDoubleValue a, ConstantDoubleValue b) => constantValueFactory.Create(a.DoubleValue + b.DoubleValue),
+                    (ConstantInt32Value a, ConstantInt32Value b) => ConstantValueFactory.Create(a.Int32Value + b.Int32Value),
+                    (ConstantInt64Value a, ConstantInt64Value b) => ConstantValueFactory.Create(a.Int64Value + b.Int64Value),
+                    (ConstantDoubleValue a, ConstantDoubleValue b) => ConstantValueFactory.Create(a.DoubleValue + b.DoubleValue),
                     _ => null
                 },
             BoundBinaryOperatorKind.NumericSubstraction
                 => (l, r) switch
                 {
-                    (ConstantInt32Value a, ConstantInt32Value b) => constantValueFactory.Create(a.Int32Value - b.Int32Value),
-                    (ConstantInt64Value a, ConstantInt64Value b) => constantValueFactory.Create(a.Int64Value - b.Int64Value),
-                    (ConstantDoubleValue a, ConstantDoubleValue b) => constantValueFactory.Create(a.DoubleValue - b.DoubleValue),
+                    (ConstantInt32Value a, ConstantInt32Value b) => ConstantValueFactory.Create(a.Int32Value - b.Int32Value),
+                    (ConstantInt64Value a, ConstantInt64Value b) => ConstantValueFactory.Create(a.Int64Value - b.Int64Value),
+                    (ConstantDoubleValue a, ConstantDoubleValue b) => ConstantValueFactory.Create(a.DoubleValue - b.DoubleValue),
                     _ => null
                 },
             BoundBinaryOperatorKind.NumericMultiplication
                 => (l, r) switch
                 {
-                    (ConstantInt32Value a, ConstantInt32Value b) => constantValueFactory.Create(a.Int32Value * b.Int32Value),
-                    (ConstantInt64Value a, ConstantInt64Value b) => constantValueFactory.Create(a.Int64Value * b.Int64Value),
-                    (ConstantDoubleValue a, ConstantDoubleValue b) => constantValueFactory.Create(a.DoubleValue * b.DoubleValue),
+                    (ConstantInt32Value a, ConstantInt32Value b) => ConstantValueFactory.Create(a.Int32Value * b.Int32Value),
+                    (ConstantInt64Value a, ConstantInt64Value b) => ConstantValueFactory.Create(a.Int64Value * b.Int64Value),
+                    (ConstantDoubleValue a, ConstantDoubleValue b) => ConstantValueFactory.Create(a.DoubleValue * b.DoubleValue),
                     _ => null
                 },
             BoundBinaryOperatorKind.NumericDivision
                 => (l, r) switch
                 {
-                    (ConstantInt32Value a, ConstantInt32Value b) => constantValueFactory.Create(a.Int32Value / b.Int32Value),
-                    (ConstantInt64Value a, ConstantInt64Value b) => constantValueFactory.Create(a.Int64Value / b.Int64Value),
-                    (ConstantDoubleValue a, ConstantDoubleValue b) => constantValueFactory.Create(a.DoubleValue / b.DoubleValue),
+                    (ConstantInt32Value a, ConstantInt32Value b) => ConstantValueFactory.Create(a.Int32Value / b.Int32Value),
+                    (ConstantInt64Value a, ConstantInt64Value b) => ConstantValueFactory.Create(a.Int64Value / b.Int64Value),
+                    (ConstantDoubleValue a, ConstantDoubleValue b) => ConstantValueFactory.Create(a.DoubleValue / b.DoubleValue),
                     _ => null
                 },
             BoundBinaryOperatorKind.LogicalAnd
                 => (l, r) switch
                 {
-                    (ConstantBooleanValue a, ConstantBooleanValue b) => constantValueFactory.Create(a.BooleanValue && b.BooleanValue),
+                    (ConstantBooleanValue a, ConstantBooleanValue b) => ConstantValueFactory.Create(a.BooleanValue && b.BooleanValue),
                     _ => null
                 },
             BoundBinaryOperatorKind.LogicalOr
                 => (l, r) switch
                 {
-                    (ConstantBooleanValue a, ConstantBooleanValue b) => constantValueFactory.Create(a.BooleanValue || b.BooleanValue),
+                    (ConstantBooleanValue a, ConstantBooleanValue b) => ConstantValueFactory.Create(a.BooleanValue || b.BooleanValue),
                     _ => null
                 },
             BoundBinaryOperatorKind.StringConcatenation
                 => (l, r) switch
                 {
-                    (ConstantStringValue a, ConstantStringValue b) => constantValueFactory.Create(a.StringValue + b.StringValue),
+                    (ConstantStringValue a, ConstantStringValue b) => ConstantValueFactory.Create(a.StringValue + b.StringValue),
                     _ => null
                 },
             _ => null
@@ -129,7 +127,7 @@ internal sealed class ConstantFoldingBoundTreeRewriter : BoundTreeRewriter
         return BoundNodeFactory.CreateBoundConstant(
             syntaxNode: boundBinaryExpression.SyntaxNode,
             value: value,
-            resultType: value.ResultType);
+            resultType: boundBinaryExpression.ResultType);
     }
 
     public override BoundNode VisitBoundUnaryExpression(BoundUnaryExpression boundUnaryExpression)
@@ -144,26 +142,26 @@ internal sealed class ConstantFoldingBoundTreeRewriter : BoundTreeRewriter
                 BoundUnaryOperatorKind.UnaryMinus
                     => constant.ResultType.SpecialType switch
                     {
-                        SpecialType.ClrInt32 => constantValueFactory.Create(-constant.Value.Int32Value),
-                        SpecialType.ClrUInt32 => constantValueFactory.Create(-constant.Value.UInt32Value),
-                        SpecialType.ClrInt64 => constantValueFactory.Create(-constant.Value.Int64Value),
-                        SpecialType.ClrFloat => constantValueFactory.Create(-constant.Value.FloatValue),
-                        SpecialType.ClrDouble => constantValueFactory.Create(-constant.Value.DoubleValue),
+                        SpecialType.ClrInt32 => ConstantValueFactory.Create(-constant.Value.Int32Value),
+                        SpecialType.ClrUInt32 => ConstantValueFactory.Create(-constant.Value.UInt32Value),
+                        SpecialType.ClrInt64 => ConstantValueFactory.Create(-constant.Value.Int64Value),
+                        SpecialType.ClrFloat => ConstantValueFactory.Create(-constant.Value.FloatValue),
+                        SpecialType.ClrDouble => ConstantValueFactory.Create(-constant.Value.DoubleValue),
                         _ => null
                     },
                 BoundUnaryOperatorKind.LogicalNegation
                     => constant.ResultType.SpecialType switch
                     {
-                        SpecialType.ClrBoolean => constantValueFactory.Create(!constant.Value.BooleanValue),
+                        SpecialType.ClrBoolean => ConstantValueFactory.Create(!constant.Value.BooleanValue),
                         _ => null
                     },
                 BoundUnaryOperatorKind.BitwiseComplement
                     => constant.ResultType.SpecialType switch
                     {
-                        SpecialType.ClrInt32 => constantValueFactory.Create(~constant.Value.Int32Value),
-                        SpecialType.ClrUInt32 => constantValueFactory.Create(~constant.Value.UInt32Value),
-                        SpecialType.ClrInt64 => constantValueFactory.Create(~constant.Value.Int64Value),
-                        SpecialType.ClrUInt64 => constantValueFactory.Create(~constant.Value.UInt64Value),
+                        SpecialType.ClrInt32 => ConstantValueFactory.Create(~constant.Value.Int32Value),
+                        SpecialType.ClrUInt32 => ConstantValueFactory.Create(~constant.Value.UInt32Value),
+                        SpecialType.ClrInt64 => ConstantValueFactory.Create(~constant.Value.Int64Value),
+                        SpecialType.ClrUInt64 => ConstantValueFactory.Create(~constant.Value.UInt64Value),
                         _ => null
                     },
                 _ => null
@@ -177,7 +175,7 @@ internal sealed class ConstantFoldingBoundTreeRewriter : BoundTreeRewriter
             return BoundNodeFactory.CreateBoundConstant(
                 syntaxNode: boundUnaryExpression.SyntaxNode,
                 value: value,
-                resultType: value.ResultType);
+                resultType: boundUnaryExpression.ResultType);
         }
 
         if (visitedOperand == boundUnaryExpression.Operand)
@@ -235,7 +233,7 @@ internal sealed class ConstantFoldingBoundTreeRewriter : BoundTreeRewriter
     {
         if (boundClrFieldAccessExpression.Constant)
         {
-            var constantValue = constantValueFactory.Create(boundClrFieldAccessExpression.FieldInfo.GetRawConstantValue());
+            var constantValue = ConstantValueFactory.Create(boundClrFieldAccessExpression.FieldInfo.GetRawConstantValue());
             if (constantValue is not null)
             {
                 return BoundNodeFactory.CreateBoundConstant(

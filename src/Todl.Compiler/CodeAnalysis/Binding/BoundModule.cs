@@ -22,16 +22,15 @@ internal sealed class BoundModule
         DiagnosticBag.Builder diagnosticBuilder)
     {
         syntaxTrees ??= Array.Empty<SyntaxTree>();
-        var constantValueFactory = new ConstantValueFactory(clrTypeCache.BuiltInTypes);
-        var binder = Binder.CreateModuleBinder(clrTypeCache, constantValueFactory, diagnosticBuilder);
+        var binder = Binder.CreateModuleBinder(clrTypeCache, diagnosticBuilder);
         var entryPointType = binder.BindEntryPointTypeDefinition(syntaxTrees);
 
         // Order matters: constant folding runs before control flow analysis (so composite constants are visible) and string concatenation lowering.
         var boundTreeVisitors = new BoundTreeVisitor[]
         {
-            new ConstantFoldingBoundTreeRewriter(binder.ConstantValueFactory, diagnosticBuilder),
+            new ConstantFoldingBoundTreeRewriter(diagnosticBuilder),
             new ControlFlowAnalyzer(diagnosticBuilder),
-            new StringConcatenationLoweringBoundTreeRewriter(binder.ConstantValueFactory)
+            new StringConcatenationLoweringBoundTreeRewriter()
         };
 
         foreach (var boundTreeVisitor in boundTreeVisitors)

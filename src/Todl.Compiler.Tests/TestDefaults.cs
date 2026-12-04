@@ -11,7 +11,6 @@ namespace Todl.Compiler.Tests;
 static class TestDefaults
 {
     public static readonly ClrTypeCache DefaultClrTypeCache;
-    public static readonly ConstantValueFactory ConstantValueFactory;
     public static readonly MetadataLoadContext MetadataLoadContext;
 
     static TestDefaults()
@@ -47,6 +46,5 @@ static class TestDefaults
         }
 
         DefaultClrTypeCache = ClrTypeCache.FromAssemblies(assemblies: MetadataLoadContext.GetAssemblies(), MetadataLoadContext.CoreAssembly);
-        ConstantValueFactory = new ConstantValueFactory(DefaultClrTypeCache.BuiltInTypes);
     }
 }

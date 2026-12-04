@@ -103,7 +103,7 @@ public sealed class TypedVariableDeclarationTests
     [InlineData("const double a = 1.5;", SpecialType.ClrDouble)]
     public void ConstantFoldingOfTypedConstDeclaration(string inputText, SpecialType expectedType)
     {
-        var rewriter = new ConstantFoldingBoundTreeRewriter(TestDefaults.ConstantValueFactory, new DiagnosticBag.Builder());
+        var rewriter = new ConstantFoldingBoundTreeRewriter(new DiagnosticBag.Builder());
         var statement = TestUtils
             .BindStatement<BoundVariableDeclarationStatement>(inputText)
             .Accept(rewriter)
