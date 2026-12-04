@@ -54,6 +54,9 @@ internal partial class Emitter
                 case BoundArrayLiteralExpression boundArrayLiteralExpression:
                     EmitArrayLiteralExpression(boundArrayLiteralExpression);
                     return;
+                case BoundConversionExpression boundConversionExpression:
+                    EmitConversionExpression(boundConversionExpression);
+                    return;
                 case BoundElementAccessExpression boundElementAccessExpression:
                     EmitElementReceiver(boundElementAccessExpression);
                     EmitExpression(boundElementAccessExpression.BoundIndexExpression);
@@ -64,10 +67,36 @@ internal partial class Emitter
             }
         }
 
-        private void EmitConstant(BoundConstant boundConstant)
+        private void EmitConversionExpression(BoundConversionExpression boundConversionExpression)
         {
-            switch (boundConstant.Value)
+            switch (boundConversionExpression.ConversionKind)
             {
+                case ConversionKind.Identity:
+                    EmitExpression(boundConversionExpression.Operand);
+                    return;
+                case ConversionKind.ImplicitNullable:
+                    EmitExpression(boundConversionExpression.Operand);
+                    EmitNullableWrap((ClrTypeSymbol)boundConversionExpression.ResultType);
+                    return;
+                default:
+                    throw new NotSupportedException($"Conversion kind {boundConversionExpression.ConversionKind} is not supported.");
+            }
+        }
+
+        private void EmitConstant(BoundConstant boundConstant)
+            => EmitConstantValue(boundConstant.Value);
+
+        private void EmitNullableWrap(ClrTypeSymbol nullableType)
+            => ILProcessor.Emit(OpCodes.Newobj, ImportMethodReference(nullableType.ClrType.GetConstructors().Single()));
+
+        private void EmitConstantValue(ConstantValue value)
+        {
+            switch (value)
+            {
+                case ConstantNullableValue constantNullableValue:
+                    EmitConstantValue(constantNullableValue.Underlying);
+                    EmitNullableWrap((ClrTypeSymbol)constantNullableValue.ResultType);
+                    return;
                 case ConstantNullValue:
                     ILProcessor.Emit(OpCodes.Ldnull);
                     return;
@@ -85,11 +114,11 @@ internal partial class Emitter
                     return;
                 case ConstantInt32Value:
                 case ConstantUInt32Value:
-                    EmitIntValue(boundConstant.Value.Int32Value);
+                    EmitIntValue(value.Int32Value);
                     return;
                 case ConstantInt64Value:
                 case ConstantUInt64Value:
-                    EmitInt64Value(boundConstant.Value.Int64Value);
+                    EmitInt64Value(value.Int64Value);
                     return;
             }
         }

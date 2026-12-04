@@ -42,6 +42,13 @@ public sealed class ConstantValueFactory
         Null = new() { ResultType = builtInTypes.Object };
     }
 
+    public ConstantNullableValue CreateNullable(TypeSymbol nullableType, ConstantValue underlying)
+        => new()
+        {
+            ResultType = nullableType,
+            Underlying = underlying
+        };
+
     public ConstantStringValue Create(string value)
         => new()
         {
@@ -121,6 +128,19 @@ public sealed class ConstantNullValue : ConstantValue
 
     public override bool Equals(object obj)
         => ReferenceEquals(this, obj) || obj is null;
+}
+
+public sealed class ConstantNullableValue : ConstantValue
+{
+    public ConstantValue Underlying { get; internal init; }
+
+    public bool HasValue => Underlying is not null;
+
+    public override bool Equals(object obj)
+        => ReferenceEquals(this, obj)
+            || (obj is ConstantNullableValue other
+                && ResultType.Equals(other.ResultType)
+                && Equals(Underlying, other.Underlying));
 }
 
 public sealed class ConstantStringValue : ConstantValue

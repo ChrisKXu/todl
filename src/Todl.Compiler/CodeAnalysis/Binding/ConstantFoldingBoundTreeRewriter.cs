@@ -192,6 +192,27 @@ internal sealed class ConstantFoldingBoundTreeRewriter : BoundTreeRewriter
             resultType: boundUnaryExpression.ResultType);
     }
 
+    public override BoundNode VisitBoundConversionExpression(BoundConversionExpression boundConversionExpression)
+    {
+        var operand = VisitBoundExpression(boundConversionExpression.Operand);
+
+        if (boundConversionExpression.ConversionKind == ConversionKind.ImplicitNullable && operand is BoundConstant constant)
+        {
+            return BoundNodeFactory.CreateBoundConstant(
+                syntaxNode: boundConversionExpression.SyntaxNode,
+                value: constantValueFactory.CreateNullable(boundConversionExpression.ResultType, constant.Value),
+                resultType: boundConversionExpression.ResultType);
+        }
+
+        return operand == boundConversionExpression.Operand
+            ? boundConversionExpression
+            : BoundNodeFactory.CreateBoundConversionExpression(
+                boundConversionExpression.SyntaxNode,
+                operand,
+                boundConversionExpression.ConversionKind,
+                boundConversionExpression.ResultType);
+    }
+
     public override BoundNode VisitBoundVariableDeclarationStatement(BoundVariableDeclarationStatement boundVariableDeclarationStatement)
     {
         var visitedExpression = VisitBoundExpression(boundVariableDeclarationStatement.InitializerExpression);
