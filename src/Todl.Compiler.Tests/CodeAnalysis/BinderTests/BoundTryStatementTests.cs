@@ -361,8 +361,8 @@ public sealed class BoundTryStatementTests
         var tryStatement = TestUtils
             .BindStatement<BoundStatement>(
                 "{ const x = \"a\"; try { let t = x + \"1\"; } except System::Exception e { let c = x + \"2\"; } finally { let f = x + \"3\"; throw new System::Exception(x + \"4\"); } }")
-            .Accept(new ConstantFoldingBoundTreeRewriter(TestDefaults.ConstantValueFactory, new DiagnosticBag.Builder()))
-            .Accept(new StringConcatenationLoweringBoundTreeRewriter(TestDefaults.ConstantValueFactory))
+            .Accept(new ConstantFoldingBoundTreeRewriter(new DiagnosticBag.Builder()))
+            .Accept(new StringConcatenationLoweringBoundTreeRewriter())
             .As<BoundBlockStatement>()
             .Statements[1]
             .As<BoundTryStatement>();

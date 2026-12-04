@@ -15,13 +15,6 @@ internal sealed class StringConcatenationLoweringBoundTreeRewriter : BoundTreeRe
     private static readonly MethodInfo concat3Method = ResolveConcatMethod(3);
     private static readonly MethodInfo concat4Method = ResolveConcatMethod(4);
 
-    private readonly ConstantValueFactory constantValueFactory;
-
-    public StringConcatenationLoweringBoundTreeRewriter(ConstantValueFactory constantValueFactory)
-    {
-        this.constantValueFactory = constantValueFactory;
-    }
-
     public override BoundNode VisitBoundBinaryExpression(BoundBinaryExpression boundBinaryExpression)
     {
         if (boundBinaryExpression.Operator?.BoundBinaryOperatorKind != BoundBinaryOperatorKind.StringConcatenation)
@@ -56,7 +49,7 @@ internal sealed class StringConcatenationLoweringBoundTreeRewriter : BoundTreeRe
             && operands.Count > 0
             && operands[^1] is BoundConstant { Value: ConstantStringValue previousValue } previousConstant)
         {
-            var mergedValue = constantValueFactory.Create(previousValue.Value + currentValue.Value);
+            var mergedValue = ConstantValueFactory.Create(previousValue.Value + currentValue.Value);
             operands[^1] = BoundNodeFactory.CreateBoundConstant(
                 syntaxNode: previousConstant.SyntaxNode,
                 value: mergedValue,

@@ -24,67 +24,62 @@ public abstract class ConstantValue
     public virtual ulong UInt64Value => UInt32Value;
 }
 
-public sealed class ConstantValueFactory
+public static class ConstantValueFactory
 {
-    private readonly ConstantBooleanValue trueValue;
-    private readonly ConstantBooleanValue falseValue;
+    private static readonly ConstantBooleanValue trueValue
+        = new() { ResultType = SpecialType.ClrBoolean, Value = true };
 
-    public ConstantNullValue Null { get; }
+    private static readonly ConstantBooleanValue falseValue
+        = new() { ResultType = SpecialType.ClrBoolean, Value = false };
 
-    public ConstantValueFactory()
-    {
-        trueValue = new() { ResultType = SpecialType.ClrBoolean, Value = true };
-        falseValue = new() { ResultType = SpecialType.ClrBoolean, Value = false };
+    public static readonly ConstantNullValue Null = new() { ResultType = SpecialType.ClrObject };
 
-        Null = new() { ResultType = SpecialType.ClrObject };
-    }
-
-    public ConstantStringValue Create(string value)
+    public static ConstantStringValue Create(string value)
         => new()
         {
             Value = value,
             ResultType = SpecialType.ClrString
         };
 
-    public ConstantBooleanValue Create(bool value)
+    public static ConstantBooleanValue Create(bool value)
         => value ? trueValue : falseValue;
 
-    public ConstantFloatValue Create(float value)
+    public static ConstantFloatValue Create(float value)
         => new()
         {
             Value = value,
             ResultType = SpecialType.ClrFloat
         };
 
-    public ConstantDoubleValue Create(double value)
+    public static ConstantDoubleValue Create(double value)
         => new()
         {
             Value = value,
             ResultType = SpecialType.ClrDouble
         };
 
-    public ConstantInt32Value Create(int value)
+    public static ConstantInt32Value Create(int value)
         => new()
         {
             Value = value,
             ResultType = SpecialType.ClrInt32
         };
 
-    public ConstantUInt32Value Create(uint value)
+    public static ConstantUInt32Value Create(uint value)
         => new()
         {
             Value = value,
             ResultType = SpecialType.ClrUInt32
         };
 
-    public ConstantInt64Value Create(long value)
+    public static ConstantInt64Value Create(long value)
         => new()
         {
             Value = value,
             ResultType = SpecialType.ClrInt64
         };
 
-    public ConstantUInt64Value Create(ulong value)
+    public static ConstantUInt64Value Create(ulong value)
         => new()
         {
             Value = value,
@@ -93,7 +88,7 @@ public sealed class ConstantValueFactory
 
     // Dispatches an arbitrary raw CLR value (e.g. FieldInfo.GetRawConstantValue()) to the matching
     // Create overload. Narrow integer/char values widen to Int32 - there is no sub-int32 ConstantValue.
-    public ConstantValue Create(object rawValue)
+    public static ConstantValue Create(object rawValue)
         => rawValue switch
         {
             null => Null,

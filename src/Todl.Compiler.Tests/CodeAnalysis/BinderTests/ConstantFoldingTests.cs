@@ -31,7 +31,7 @@ public sealed class ConstantFoldingTests
     [InlineData("const a = ~10UL;", ~10UL)]
     public void ConstantFoldingUnaryOperatorTest(string inputText, object expectedValue)
     {
-        var constantFoldingBoundNodeVisitor = new ConstantFoldingBoundTreeRewriter(TestDefaults.ConstantValueFactory, new DiagnosticBag.Builder());
+        var constantFoldingBoundNodeVisitor = new ConstantFoldingBoundTreeRewriter(new DiagnosticBag.Builder());
         var boundVariableDeclarationStatement = TestUtils
             .BindStatement<BoundVariableDeclarationStatement>(inputText)
             .Accept(constantFoldingBoundNodeVisitor)
@@ -55,7 +55,7 @@ public sealed class ConstantFoldingTests
     [InlineData("const a = -20;", -20)]
     public void BasicConstantFoldingTests(string inputText, object expectedValue)
     {
-        var constantFoldingBoundNodeVisitor = new ConstantFoldingBoundTreeRewriter(TestDefaults.ConstantValueFactory, new DiagnosticBag.Builder());
+        var constantFoldingBoundNodeVisitor = new ConstantFoldingBoundTreeRewriter(new DiagnosticBag.Builder());
         var blockStatement = TestUtils
             .BindStatement<BoundBlockStatement>("{ " + inputText + " }")
             .Accept(constantFoldingBoundNodeVisitor)
@@ -78,7 +78,7 @@ public sealed class ConstantFoldingTests
     public void ConstantDivisionByZeroShouldReportDiagnosticAndNotThrow(string inputText)
     {
         var diagnosticBuilder = new DiagnosticBag.Builder();
-        var constantFoldingBoundNodeVisitor = new ConstantFoldingBoundTreeRewriter(TestDefaults.ConstantValueFactory, diagnosticBuilder);
+        var constantFoldingBoundNodeVisitor = new ConstantFoldingBoundTreeRewriter(diagnosticBuilder);
 
         var act = () => TestUtils
             .BindStatement<BoundVariableDeclarationStatement>(inputText)
@@ -99,7 +99,7 @@ public sealed class ConstantFoldingTests
     [InlineData("const a = 10; let b = a + 10; const c = a + b;")]
     public void BasicConstantFoldingNegativeTests(string inputText)
     {
-        var constantFoldingBoundNodeVisitor = new ConstantFoldingBoundTreeRewriter(TestDefaults.ConstantValueFactory, new DiagnosticBag.Builder());
+        var constantFoldingBoundNodeVisitor = new ConstantFoldingBoundTreeRewriter(new DiagnosticBag.Builder());
         var blockStatement = TestUtils
             .BindStatement<BoundBlockStatement>("{ " + inputText + " }")
             .Accept(constantFoldingBoundNodeVisitor)
@@ -114,7 +114,7 @@ public sealed class ConstantFoldingTests
     [InlineData("const a = true - false;")]
     public void BinaryExpressionsWithUnresolvedOperatorsAreNotFolded(string inputText)
     {
-        var constantFoldingBoundNodeVisitor = new ConstantFoldingBoundTreeRewriter(TestDefaults.ConstantValueFactory, new DiagnosticBag.Builder());
+        var constantFoldingBoundNodeVisitor = new ConstantFoldingBoundTreeRewriter(new DiagnosticBag.Builder());
         var boundVariableDeclarationStatement = TestUtils
             .BindStatement<BoundVariableDeclarationStatement>(inputText, new DiagnosticBag.Builder())
             .Accept(constantFoldingBoundNodeVisitor)
@@ -129,7 +129,7 @@ public sealed class ConstantFoldingTests
     [Fact]
     public void UnaryExpressionsWithUnresolvedOperatorsAreNotFolded()
     {
-        var constantFoldingBoundNodeVisitor = new ConstantFoldingBoundTreeRewriter(TestDefaults.ConstantValueFactory, new DiagnosticBag.Builder());
+        var constantFoldingBoundNodeVisitor = new ConstantFoldingBoundTreeRewriter(new DiagnosticBag.Builder());
         var boundVariableDeclarationStatement = TestUtils
             .BindStatement<BoundVariableDeclarationStatement>("const a = -true;", new DiagnosticBag.Builder())
             .Accept(constantFoldingBoundNodeVisitor)
@@ -144,7 +144,7 @@ public sealed class ConstantFoldingTests
     public void PartiallyFoldedConstantTests()
     {
         var inputText = "let a = 10 + 10;";
-        var constantFoldingBoundNodeVisitor = new ConstantFoldingBoundTreeRewriter(TestDefaults.ConstantValueFactory, new DiagnosticBag.Builder());
+        var constantFoldingBoundNodeVisitor = new ConstantFoldingBoundTreeRewriter(new DiagnosticBag.Builder());
         var boundVariableDeclarationStatement = TestUtils
             .BindStatement<BoundVariableDeclarationStatement>(inputText)
             .Accept(constantFoldingBoundNodeVisitor)
@@ -158,7 +158,7 @@ public sealed class ConstantFoldingTests
     [Fact]
     public void ClrLiteralFieldAccessShouldFoldToConstantPreservingItsOwnType()
     {
-        var constantFoldingBoundNodeVisitor = new ConstantFoldingBoundTreeRewriter(TestDefaults.ConstantValueFactory, new DiagnosticBag.Builder());
+        var constantFoldingBoundNodeVisitor = new ConstantFoldingBoundTreeRewriter(new DiagnosticBag.Builder());
         var boundConstant = TestUtils
             .BindExpression<BoundClrFieldAccessExpression>("System::Int32.MaxValue")
             .Accept(constantFoldingBoundNodeVisitor)
@@ -173,7 +173,7 @@ public sealed class ConstantFoldingTests
     {
         var expectedValue = (int)Environment.SpecialFolder.ApplicationData;
 
-        var constantFoldingBoundNodeVisitor = new ConstantFoldingBoundTreeRewriter(TestDefaults.ConstantValueFactory, new DiagnosticBag.Builder());
+        var constantFoldingBoundNodeVisitor = new ConstantFoldingBoundTreeRewriter(new DiagnosticBag.Builder());
         var boundConstant = TestUtils
             .BindExpression<BoundClrFieldAccessExpression>("System::Environment.SpecialFolder.ApplicationData")
             .Accept(constantFoldingBoundNodeVisitor)
@@ -188,7 +188,7 @@ public sealed class ConstantFoldingTests
     [Fact]
     public void ClrLiteralFieldAccessShouldFoldThroughExistingConstantFoldingLogic()
     {
-        var constantFoldingBoundNodeVisitor = new ConstantFoldingBoundTreeRewriter(TestDefaults.ConstantValueFactory, new DiagnosticBag.Builder());
+        var constantFoldingBoundNodeVisitor = new ConstantFoldingBoundTreeRewriter(new DiagnosticBag.Builder());
         var boundVariableDeclarationStatement = TestUtils
             .BindStatement<BoundVariableDeclarationStatement>("const a = System::Int32.MaxValue;")
             .Accept(constantFoldingBoundNodeVisitor)
