@@ -3,13 +3,10 @@ using System.Text.RegularExpressions;
 namespace Todl.CommandLine.Manifest;
 
 /// <summary>
-/// Recognizes the surface syntax of a NuGet version requirement ("1.0", "1.*",
-/// "1.0.0-beta.1", "[1.0,2.0)", ...). It only answers "does this look like a
-/// version?" so the manifest loader can tell a NuGet reference from a relative
-/// project path; it does not validate semantics (ordering of bounds, etc.) —
-/// NuGet does that at restore time. This deliberately avoids a dependency on
-/// NuGet.Versioning, whose assembly would otherwise have to stay in lockstep
-/// with the NuGet copy inside whichever .NET SDK builds local project references.
+/// Syntax-only check that a string looks like a NuGet version requirement, so the
+/// manifest loader can tell it from a relative project path. NuGet validates the
+/// semantics at restore time. Replaces NuGet.Versioning, which would otherwise have
+/// to match the copy inside the SDK that builds local project references.
 /// </summary>
 internal static partial class VersionRangeSyntax
 {
@@ -26,8 +23,7 @@ internal static partial class VersionRangeSyntax
 
     private const string Bound = $"(?:{Version}|{Floating})";
 
-    // [1.0] (exact), [1.0,2.0), (1.0,), (,2.0] — at least one bound; a single
-    // bound with no comma is only valid as the inclusive "[1.0]" form.
+    // [1.0], [1.0,2.0), (1.0,), (,2.0]; a lone bound is only valid as "[1.0]".
     private const string Bracketed =
         $@"\[\s*{Bound}\s*\]|[\[(]\s*(?:{Bound}\s*,\s*(?:{Bound})?|,\s*{Bound})\s*[\])]";
 
