@@ -1,7 +1,6 @@
 using System;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using NuGet.Versioning;
 
 namespace Todl.CommandLine.Manifest;
 
@@ -18,7 +17,7 @@ public sealed class PackageReferenceConverter : JsonConverter<PackageReference>
             // "./" never parses as a version, so it disambiguates a folder
             // name that would otherwise collide with version syntax (e.g. a
             // sibling literally named "2.0" — write "./2.0").
-            return VersionRange.TryParse(value, out _)
+            return VersionRangeSyntax.IsVersionRange(value)
                 ? new PackageReference { Version = value }
                 : new PackageReference { Path = value };
         }
