@@ -55,7 +55,7 @@ public partial class Binder
 
     private BoundConstant BindNumericConstant(LiteralExpression literalExpression)
     {
-        var text = literalExpression.LiteralToken.Text.Span;
+        var text = literalExpression.LiteralToken.Text.AsSpan();
 
         var @base = 10;
         var startIndex = 0;
@@ -101,7 +101,7 @@ public partial class Binder
 
     private BoundConstant BindStringConstant(LiteralExpression literalExpression)
     {
-        var text = literalExpression.LiteralToken.Text.Span;
+        var text = literalExpression.LiteralToken.Text.AsSpan();
         var escape = text[0] != '@';
         var builder = new StringBuilder();
 

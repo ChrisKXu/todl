@@ -11,7 +11,7 @@ public record struct SyntaxToken
 (
     SyntaxKind Kind,
     TextSpan Span,
-    ReadOnlyMemory<char> Text,
+    string Text,
     ImmutableArray<SyntaxTrivia> LeadingTrivia,
     ImmutableArray<SyntaxTrivia> TrailingTrivia,
     bool Missing,

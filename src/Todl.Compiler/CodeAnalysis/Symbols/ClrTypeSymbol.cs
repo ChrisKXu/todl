@@ -51,7 +51,7 @@ public sealed class ClrTypeSymbol : TypeSymbol
     public bool DerivesFrom(ClrTypeSymbol baseType)
         => baseType is not null && ClrType.IsSubclassOf(baseType.ClrType);
 
-    public MemberInfo ResolveMember(ReadOnlyMemory<char> name)
+    public MemberInfo ResolveMember(ReadOnlySpan<char> name)
     {
         return ClrType.GetMember(name.ToString()).FirstOrDefault();
     }
