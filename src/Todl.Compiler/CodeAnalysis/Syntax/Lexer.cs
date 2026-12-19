@@ -38,7 +38,10 @@ internal sealed class Lexer
 
     private ImmutableArray<SyntaxTrivia> ReadSyntaxTrivia(bool leading)
     {
-        var triviaList = ImmutableArray.CreateBuilder<SyntaxTrivia>();
+        // Most tokens have zero or one trivia: only allocate a builder once a second one shows up.
+        SyntaxTrivia firstTrivia = default;
+        var triviaCount = 0;
+        ImmutableArray<SyntaxTrivia>.Builder triviaList = null;
 
         var done = false;
         var start = this.position;
@@ -87,14 +90,34 @@ internal sealed class Lexer
 
             if (length > 0)
             {
-                triviaList.Add(
-                    new SyntaxTrivia(kind, new TextSpan(start, length), SourceText.Text.AsMemory(start, length)));
+                var trivia = new SyntaxTrivia(kind, new TextSpan(start, length), SourceText.Text.AsMemory(start, length));
+                if (triviaCount == 0)
+                {
+                    firstTrivia = trivia;
+                }
+                else
+                {
+                    if (triviaList is null)
+                    {
+                        triviaList = ImmutableArray.CreateBuilder<SyntaxTrivia>();
+                        triviaList.Add(firstTrivia);
+                    }
+
+                    triviaList.Add(trivia);
+                }
+
+                ++triviaCount;
             }
 
             start = position;
         }
 
-        return triviaList.ToImmutable();
+        return triviaCount switch
+        {
+            0 => ImmutableArray<SyntaxTrivia>.Empty,
+            1 => [firstTrivia],
+            _ => triviaList.ToImmutable()
+        };
     }
 
     private void ReadLineBreak()
@@ -542,7 +565,7 @@ internal sealed class Lexer
 
         var trailingTrivia = ReadTrailingSyntaxTrivia();
         var span = new TextSpan(start, length);
-        var lexeme = SourceText.Text.AsMemory(start, length);
+        var lexeme = SourceText.Text.Substring(start, length);
 
         if (kind == SyntaxKind.BadToken)
         {

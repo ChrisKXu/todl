@@ -190,7 +190,7 @@ public sealed partial class Parser
         {
             Kind = expectedSyntaxKind,
             Span = new TextSpan(Current.Span.Start, 0),
-            Text = ReadOnlyMemory<char>.Empty,
+            Text = string.Empty,
             LeadingTrivia = ImmutableArray<SyntaxTrivia>.Empty,
             TrailingTrivia = ImmutableArray<SyntaxTrivia>.Empty,
             Missing = true,
