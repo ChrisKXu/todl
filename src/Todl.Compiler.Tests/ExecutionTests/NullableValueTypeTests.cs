@@ -12,10 +12,50 @@ public sealed class NullableValueTypeTests
 
     public static IEnumerable<object[]> Cases()
     {
-        // nullable values from CLR calls and default array elements
+        // declarations, wrapping and null
+        yield return new object[] { "int Run() { const int? a = 1; return a.Value; }", 1 };
+        yield return new object[] { "bool Run() { const int? a = 1; return a.HasValue; }", true };
+        yield return new object[] { "const int? G = 5; int Run() { return G.Value; }", 5 };
+        yield return new object[] { "const int? G = 5; const int? H = G; int Run() { return H.GetValueOrDefault(9); }", 5 };
+        yield return new object[] { "const int? G = 5; int? Get() { return G; } int Run() { return Get().Value; }", 5 };
+        yield return new object[] { "long Run() { let long? c = 0L; return c.Value; }", 0L };
+        yield return new object[] { "bool Run() { const bool? f = true; return f.Value; }", true };
+        yield return new object[] { "bool Run() { const bool? f = false; return f.HasValue; }", true };
+        yield return new object[] { "double Run() { const double? d = 2.5; return d.Value; }", 2.5 };
+        yield return new object[] { "char Run() { const char? c = \"x\"[0]; return c.Value; }", 'x' };
+        yield return new object[] { "int Run() { const System::Int32? a = 3; return a.Value; }", 3 };
+
+        // GetValueOrDefault on empty and non-empty values
+        yield return new object[] { "int Run() { const int? a = 5; return a.GetValueOrDefault(); }", 5 };
+        yield return new object[] { "int Run() { const int? a = 5; return a.GetValueOrDefault(9); }", 5 };
+
+        // parameters and return values
+        yield return new object[] { "int? Id(int? v) { return v; } int Run() { const int? a = 4; return Id(a).Value; }", 4 };
+
+        // function overloads
+        yield return new object[] { "string F(int a) { return \"plain\"; } string F(int? a) { return \"nullable\"; } string Run() { const int? n = 1; return F(n); }", "nullable" };
+
+        // arrays
         yield return new object[] { "bool Run() { const int?[] xs = new int?[2]; return xs[0].HasValue; }", false };
+        yield return new object[] { "int Run() { let int?[][] xs = new int?[2][]; xs[0] = new int?[1]; xs[0][0] = 6; return xs[0][0].Value; }", 6 };
+        yield return new object[] { "int Run() { let int?[] xs = new int?[1]; xs[0] = 2; return xs[0].Value; }", 2 };
+
+        // CLR interop
         yield return new object[] { Imports + "int Run() { const int? m = NullableTestHelper.Make(true, 8); return m.Value; }", 8 };
         yield return new object[] { Imports + "bool Run() { const int? m = NullableTestHelper.Make(false, 8); return m.HasValue; }", false };
+        yield return new object[] { Imports + "string Run() { const int? n = 9; return NullableTestHelper.Describe(n); }", "value:9" };
+
+        // CLR fields, properties and constructors
+        yield return new object[] { Imports + "int Run() { let h = new NullableTestHolder(); h.Field = 3; return h.Field.Value; }", 3 };
+        yield return new object[] { Imports + "double Run() { let h = new NullableTestHolder(); h.Property = 2.5; return h.Property.Value; }", 2.5 };
+
+        // other nullable value types
+        yield return new object[] { Imports + "int Run() { const DateTime? d = new DateTime(2020, 1, 2); return d.Value.Year; }", 2020 };
+
+        // nullable values are normal values in control flow
+        yield return new object[] { "int Run() { const int? x = 2; if x.HasValue { return x.Value; } return -1; }", 2 };
+
+        // nullable values from CLR calls and default array elements
         yield return new object[] { Imports + "int Run() { return NullableTestHelper.Make(true, 5).GetValueOrDefault(9); }", 5 };
         yield return new object[] { Imports + "int Run() { return NullableTestHelper.Make(false, 5).GetValueOrDefault(9); }", 9 };
         yield return new object[] { Imports + "bool Run() { return NullableTestHelper.Make(true, 3).HasValue; }", true };

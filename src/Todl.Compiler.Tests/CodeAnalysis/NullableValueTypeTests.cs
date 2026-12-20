@@ -93,6 +93,9 @@ public sealed class NullableValueTypeTests
     }
 
     [Theory]
+    [InlineData("void Main() { const int? a = 1; const int b = a + 1; }", ErrorCode.UnsupportedOperator)]
+    [InlineData("void Main() { const bool? a = true; if a { } }", ErrorCode.TypeMismatch)]
+    [InlineData("void Main() { const int? a = 1; const int b = a; }", ErrorCode.TypeMismatch)]
     [InlineData("void? Main() { }", ErrorCode.InvalidNullableType)]
     [InlineData("void Main() { const int?? a = 1; }", ErrorCode.InvalidNullableType)]
     [InlineData("void Main(string? a) { }", ErrorCode.InvalidNullableType)]
@@ -113,12 +116,35 @@ public sealed class NullableValueTypeTests
     }
 
     [Fact]
+    public void NullableTypeIsTheSameSymbolAsTheClrNullableFromMetadata()
+    {
+        var statement = TestUtils.BindStatement<BoundVariableDeclarationStatement>("const int? a = 1;");
+        var helperType = TestDefaults.DefaultClrTypeCache.Resolve("Todl.Compiler.Tests.NullableTestHelper");
+        var clrNullable = TestDefaults.DefaultClrTypeCache.Resolve(helperType.ClrType.GetMethod("Echo").ReturnType);
+
+        statement.Variable.Type.Should().BeSameAs(clrNullable);
+        statement.Variable.Type.IsNullableValueType.Should().BeTrue();
+        statement.Variable.Type.UnderlyingNullableType.SpecialType.Should().Be(SpecialType.ClrInt32);
+        statement.Variable.Type.IsReferenceType.Should().BeFalse();
+        statement.Variable.Type.Name.Should().Be("System.Int32?");
+    }
+
+    [Fact]
     public void NonNullableTypesAreNotNullableValueTypes()
     {
         var statement = TestUtils.BindStatement<BoundVariableDeclarationStatement>("const int a = 1;");
 
         statement.Variable.Type.IsNullableValueType.Should().BeFalse();
         statement.Variable.Type.UnderlyingNullableType.Should().BeNull();
+    }
+
+    [Fact]
+    public void NullableValueIsKeptWithoutConversionWhenTypesAreIdentical()
+    {
+        var block = TestUtils.BindStatement<BoundBlockStatement>("{ const int? a = 1; const int? b = a; }");
+
+        block.Statements[1].As<BoundVariableDeclarationStatement>().InitializerExpression
+            .Should().BeOfType<BoundVariableExpression>();
     }
 
     [Fact]
@@ -130,6 +156,27 @@ public sealed class NullableValueTypeTests
         statement.Variable.Type.Name.Should().StartWith("System.Nullable`1[[System.Int32").And.EndWith("[]");
     }
 
+    [Theory]
+    [InlineData("{ let int? x = 1; let int? y = 2; x = y; }")]
+    public void AssignmentsToNullableTargetsBind(string inputText)
+    {
+        var diagnosticBuilder = new DiagnosticBag.Builder();
+        TestUtils.BindStatement<BoundBlockStatement>(inputText, diagnosticBuilder);
+
+        diagnosticBuilder.Build().Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("int? F() { return 1; }", ConversionKind.ImplicitNullable)]
+    public void ReturnValuesAreConvertedToTheNullableReturnType(string inputText, ConversionKind expectedKind)
+    {
+        var function = TestUtils.BindMember<BoundFunctionMember>(inputText);
+
+        function.ReturnType.IsNullableValueType.Should().BeTrue();
+        function.Body.Statements.OfType<BoundReturnStatement>().Single().BoundReturnValueExpression
+            .As<BoundConversionExpression>().ConversionKind.Should().Be(expectedKind);
+    }
+
     [Fact]
     public void NullableParametersAndReturnTypesResolveToNullableSymbols()
     {
@@ -139,8 +186,103 @@ public sealed class NullableValueTypeTests
         function.FunctionSymbol.Parameters[1].Type.IsArray.Should().BeTrue();
     }
 
+    [Fact]
+    public void NullableMembersAreExposedAsClrMembers()
+    {
+        var diagnosticBuilder = new DiagnosticBag.Builder();
+        var block = TestUtils.BindStatement<BoundBlockStatement>(
+            "{ const int? a = 1; const bool h = a.HasValue; const int v = a.Value; const int d = a.GetValueOrDefault(); const int e = a.GetValueOrDefault(5); }",
+            diagnosticBuilder);
+
+        diagnosticBuilder.Build().Should().BeEmpty();
+        block.Statements.Should().HaveCount(5);
+    }
+
     [Theory]
+    [InlineData("const int? a = 1; const int b = 2; a + b;")]
+    [InlineData("const int? a = 1; const int b = 2; b + a;")]
+    [InlineData("const int? a = 1; a + a;")]
+    [InlineData("const int? a = 1; const int b = 2; a - b;")]
+    [InlineData("const int? a = 1; a * a;")]
+    [InlineData("const int? a = 1; a / a;")]
+    [InlineData("const int? a = 1; const int b = 2; a < b;")]
+    [InlineData("const int? a = 1; a <= a;")]
+    [InlineData("const int? a = 1; a > a;")]
+    [InlineData("const int? a = 1; a >= a;")]
+    [InlineData("const int? a = 1; a == a;")]
+    [InlineData("const int? a = 1; const int b = 2; a != b;")]
+    [InlineData("const int? a = 1; -a;")]
+    [InlineData("const int? a = 1; +a;")]
+    [InlineData("const int? a = 1; ~a;")]
+    [InlineData("const bool? b = true; !b;")]
+    [InlineData("const bool? b = true; b && true;")]
+    [InlineData("const bool? b = true; true || b;")]
+    [InlineData("const bool? b = true; b && b;")]
+    [InlineData("let int? a = 1; a += 1;")]
+    [InlineData("let int? a = 1; a -= a;")]
+    [InlineData("let int? a = 1; let int b = 2; b *= a;")]
+    [InlineData("let int? a = 1; a /= 2;")]
+    [InlineData("const int? a = 1; \"s\" + a;")]
+    public void OperatorsAreNeverLiftedToNullableTypes(string statements)
+    {
+        var diagnosticBuilder = new DiagnosticBag.Builder();
+        TestUtils.BindStatement<BoundBlockStatement>("{ " + statements + " }", diagnosticBuilder);
+
+        var diagnostic = diagnosticBuilder.Build().Should().ContainSingle().Subject;
+        diagnostic.ErrorCode.Should().Be(ErrorCode.UnsupportedOperator);
+        diagnostic.Level.Should().Be(DiagnosticLevel.Error);
+    }
+
+    [Theory]
+    [InlineData("const bool? b = true; if b { }")]
+    [InlineData("const bool? b = true; unless b { }")]
+    [InlineData("const bool? b = true; if true { } else if b { }")]
+    [InlineData("const bool? b = true; unless true { } else unless b { }")]
+    [InlineData("const bool? b = true; while b { }")]
+    [InlineData("const bool? b = true; until b { }")]
+    public void NullableBooleanIsNeverAValidCondition(string statements)
+    {
+        var diagnosticBuilder = new DiagnosticBag.Builder();
+        TestUtils.BindStatement<BoundBlockStatement>("{ " + statements + " }", diagnosticBuilder);
+
+        var diagnostic = diagnosticBuilder.Build().Should().ContainSingle().Subject;
+        diagnostic.ErrorCode.Should().Be(ErrorCode.TypeMismatch);
+        diagnostic.Message.Should().Contain("bool");
+    }
+
+    [Theory]
+    [InlineData("const long? x = 0;", ErrorCode.TypeMismatch)]
+    [InlineData("const int? x = 1L;", ErrorCode.TypeMismatch)]
+    [InlineData("const int? x = true;", ErrorCode.TypeMismatch)]
+    [InlineData("const long? x = 1.5;", ErrorCode.TypeMismatch)]
+    public void InvalidNullableUsesAreReported(string statements, ErrorCode expectedErrorCode)
+    {
+        var diagnosticBuilder = new DiagnosticBag.Builder();
+        TestUtils.BindStatement<BoundBlockStatement>("{ " + statements + " }", diagnosticBuilder);
+
+        var diagnostics = diagnosticBuilder.Build();
+        diagnostics.Should().NotBeEmpty();
+        diagnostics.Should().OnlyContain(d => d.Level == DiagnosticLevel.Error);
+        diagnostics.Should().Contain(d => d.ErrorCode == expectedErrorCode);
+    }
+
+    [Theory]
+    [InlineData("let int? x = 1; let int y = 2; x = y; y = x;", ErrorCode.TypeMismatch)]
+    [InlineData("let long? x = 1L; x = 1;", ErrorCode.TypeMismatch)]
+    [InlineData("let int?[] xs = new int?[1]; xs[0] = 1L;", ErrorCode.TypeMismatch)]
+    public void InvalidAssignmentsToNullableTargetsAreReported(string statements, ErrorCode expectedErrorCode)
+    {
+        var diagnosticBuilder = new DiagnosticBag.Builder();
+        TestUtils.BindStatement<BoundBlockStatement>("{ " + statements + " }", diagnosticBuilder);
+
+        diagnosticBuilder.Build().Should().Contain(d => d.ErrorCode == expectedErrorCode && d.Level == DiagnosticLevel.Error);
+    }
+
+    [Theory]
+    [InlineData("long? F() { return 1; }", ErrorCode.TypeMismatch)]
+    [InlineData("int? F() { return 1L; }", ErrorCode.TypeMismatch)]
     [InlineData("int F(int? a) { return a; }", ErrorCode.TypeMismatch)]
+    [InlineData("int? F(int a) { return a + a; } int G(int? a) { return a.Value; } int? H(int? a, int b) { return a + b; }", ErrorCode.UnsupportedOperator)]
     [InlineData("void? F() { }", ErrorCode.InvalidNullableType)]
     [InlineData("string? F() { return \"\"; }", ErrorCode.InvalidNullableType)]
     [InlineData("void F(string? s) { }", ErrorCode.InvalidNullableType)]
@@ -190,6 +332,41 @@ public sealed class NullableValueTypeTests
             diagnosticBuilder);
 
         diagnosticBuilder.Build().Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("a + b;")]
+    [InlineData("b + a;")]
+    [InlineData("a + a;")]
+    [InlineData("a - b;")]
+    [InlineData("a * a;")]
+    [InlineData("a / a;")]
+    [InlineData("a < b;")]
+    [InlineData("a <= a;")]
+    [InlineData("a > a;")]
+    [InlineData("a >= a;")]
+    [InlineData("a == a;")]
+    [InlineData("a != b;")]
+    [InlineData("-a;")]
+    [InlineData("+a;")]
+    [InlineData("~a;")]
+    [InlineData("!c;")]
+    [InlineData("c && true;")]
+    [InlineData("true || c;")]
+    [InlineData("c && c;")]
+    [InlineData("a += 1;")]
+    [InlineData("a -= a;")]
+    [InlineData("b *= a;")]
+    [InlineData("a /= 2;")]
+    [InlineData("\"s\" + a;")]
+    public void OperatorsAreNeverLiftedToNullableOperands(string statements)
+    {
+        var diagnosticBuilder = new DiagnosticBag.Builder();
+        TestUtils.BindModule("void F(int? a, int b, bool? c) { " + statements + " } void Main() { }", diagnosticBuilder);
+
+        var diagnostic = diagnosticBuilder.Build().Should().ContainSingle().Subject;
+        diagnostic.ErrorCode.Should().Be(ErrorCode.UnsupportedOperator);
+        diagnostic.Level.Should().Be(DiagnosticLevel.Error);
     }
 
     [Theory]
