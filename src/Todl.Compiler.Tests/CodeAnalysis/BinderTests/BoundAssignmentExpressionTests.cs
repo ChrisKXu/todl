@@ -235,4 +235,69 @@ public sealed class BoundAssignmentExpressionTests
         typeMismatch.ErrorCode.Should().Be(ErrorCode.TypeMismatch);
         typeMismatch.Message.Should().Be("Member PublicObjectField cannot be assigned to type System.Int32");
     }
+
+    private const string Holder = "Todl::Compiler::Tests::AccessorTestHolder.Instance";
+    private const string GetOnlyIndexer = "Todl::Compiler::Tests::GetOnlyIndexerHolder.Instance";
+    private const string PrivateSetIndexer = "Todl::Compiler::Tests::PrivateSetIndexerHolder.Instance";
+    private const string PrivateGetIndexer = "Todl::Compiler::Tests::PrivateGetIndexerHolder.Instance";
+
+    [Theory]
+    [InlineData(Holder + ".ReadOnlyField = 5", ErrorCode.ReadOnlyVariable, "Member ReadOnlyField is read-only")]
+    [InlineData(Holder + ".ReadOnlyField += 5", ErrorCode.ReadOnlyVariable, "Member ReadOnlyField is read-only")]
+    [InlineData(Holder + ".ConstField = 5", ErrorCode.ReadOnlyVariable, "Member ConstField is read-only")]
+    [InlineData(Holder + ".ReadOnlyArrayField = new int[1]", ErrorCode.ReadOnlyVariable, "Member ReadOnlyArrayField is read-only")]
+    [InlineData(Holder + ".ReadOnlyArrayField.Length = 3", ErrorCode.ReadOnlyVariable, "Member Length is read-only")]
+    [InlineData(Holder + ".GetOnly = 5", ErrorCode.ReadOnlyVariable, "Member GetOnly is read-only")]
+    [InlineData(Holder + ".GetOnly += 5", ErrorCode.ReadOnlyVariable, "Member GetOnly is read-only")]
+    [InlineData(GetOnlyIndexer + "[1] = 5", ErrorCode.ReadOnlyVariable, "Indexer of type Todl.Compiler.Tests.GetOnlyIndexerHolder is read-only")]
+    [InlineData(GetOnlyIndexer + "[1] += 5", ErrorCode.ReadOnlyVariable, "Indexer of type Todl.Compiler.Tests.GetOnlyIndexerHolder is read-only")]
+    [InlineData(Holder + ".PrivateSet = 5", ErrorCode.ReadOnlyVariable, "Member PrivateSet is read-only")]
+    [InlineData(Holder + ".PrivateSet += 5", ErrorCode.ReadOnlyVariable, "Member PrivateSet is read-only")]
+    [InlineData(PrivateSetIndexer + "[1] = 5", ErrorCode.ReadOnlyVariable, "Indexer of type Todl.Compiler.Tests.PrivateSetIndexerHolder is read-only")]
+    [InlineData(PrivateSetIndexer + "[1] += 5", ErrorCode.ReadOnlyVariable, "Indexer of type Todl.Compiler.Tests.PrivateSetIndexerHolder is read-only")]
+    public void TestBindAssignmentExpressionRejectsUnwritableTargets(
+        string input, ErrorCode expectedErrorCode, string expectedMessage)
+    {
+        var diagnosticsBuilder = new DiagnosticBag.Builder();
+        TestUtils.BindExpression<BoundAssignmentExpression>(input, diagnosticsBuilder);
+
+        var diagnostic = diagnosticsBuilder.Build().Should().ContainSingle().Subject;
+        diagnostic.Level.Should().Be(DiagnosticLevel.Error);
+        diagnostic.ErrorCode.Should().Be(expectedErrorCode);
+        diagnostic.Message.Should().Be(expectedMessage);
+    }
+
+    [Theory]
+    [InlineData(Holder + ".PrivateGet = 5")]
+    [InlineData(Holder + ".SetOnly = 5")]
+    [InlineData(PrivateGetIndexer + "[1] = 5")]
+    [InlineData("(" + Holder + ".PrivateGet) = 5")]
+    [InlineData(Holder + ".ReadOnlyArrayField[0] = 5")]
+    [InlineData(Holder + ".Writable = 5")]
+    [InlineData(Holder + ".Writable += 5")]
+    public void TestBindAssignmentExpressionAllowsWritableTargets(string input)
+    {
+        TestUtils.BindExpression<BoundAssignmentExpression>(input);
+    }
+
+    [Theory]
+    [InlineData(Holder + ".PrivateGet", "Member PrivateGet has no accessible getter.")]
+    [InlineData(Holder + ".SetOnly", "Member SetOnly has no accessible getter.")]
+    [InlineData(Holder + ".PrivateGet += 5", "Member PrivateGet has no accessible getter.")]
+    [InlineData(Holder + ".Writable = " + Holder + ".PrivateGet", "Member PrivateGet has no accessible getter.")]
+    [InlineData(Holder + ".PrivateGet = " + Holder + ".PrivateGet", "Member PrivateGet has no accessible getter.")]
+    [InlineData(Holder + ".ReadOnlyField + " + Holder + ".PrivateGet", "Member PrivateGet has no accessible getter.")]
+    [InlineData(PrivateGetIndexer + "[1]", "Indexer of type 'Todl.Compiler.Tests.PrivateGetIndexerHolder' has no accessible getter.")]
+    [InlineData(PrivateGetIndexer + "[1] += 5", "Indexer of type 'Todl.Compiler.Tests.PrivateGetIndexerHolder' has no accessible getter.")]
+    [InlineData("Todl::Compiler::Tests::TestClass.Instance[" + Holder + ".PrivateGet] = 5", "Member PrivateGet has no accessible getter.")]
+    public void TestBindExpressionRejectsInaccessibleGetter(string input, string expectedMessage)
+    {
+        var diagnosticsBuilder = new DiagnosticBag.Builder();
+        TestUtils.BindExpression<BoundExpression>(input, diagnosticsBuilder);
+
+        var diagnostic = diagnosticsBuilder.Build().Should().ContainSingle().Subject;
+        diagnostic.Level.Should().Be(DiagnosticLevel.Error);
+        diagnostic.ErrorCode.Should().Be(ErrorCode.MemberNotAccessible);
+        diagnostic.Message.Should().Be(expectedMessage);
+    }
 }

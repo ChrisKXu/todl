@@ -60,6 +60,29 @@ internal sealed class BoundAssignmentExpression : BoundExpression
 
 public partial class Binder
 {
+    // The target of a simple assignment is only written to, so unlike every other
+    // expression it does not need an accessible getter.
+    private BoundExpression BindSimpleAssignmentTarget(Expression target)
+        => target switch
+        {
+            ParethesizedExpression parenthesized => BindSimpleAssignmentTarget(parenthesized.InnerExpression),
+            MemberAccessExpression memberAccess => BindMemberAccessExpression(memberAccess, requireGetter: false),
+            ElementAccessExpression elementAccess => BindElementAccessExpression(elementAccess, requireGetter: false),
+            _ => BindExpression(target)
+        };
+
+    private void ReportInaccessibleAccessor(string target, string accessor, SyntaxNode syntaxNode)
+    {
+        ReportDiagnostic(
+            new Diagnostic()
+            {
+                Message = $"{target} has no accessible {accessor}.",
+                Level = DiagnosticLevel.Error,
+                TextLocation = syntaxNode.GetTextLocation(),
+                ErrorCode = ErrorCode.MemberNotAccessible
+            });
+    }
+
     private BoundAssignmentExpression BindAssignmentExpression(AssignmentExpression assignmentExpression)
     {
         var boundAssignmentOperator = BoundAssignmentExpression.MatchAssignmentOperator(assignmentExpression.AssignmentOperator.Kind);
@@ -81,7 +104,9 @@ public partial class Binder
             });
         }
 
-        var left = BindExpression(assignmentExpression.Left);
+        var left = isSimpleAssignment
+            ? BindSimpleAssignmentTarget(assignmentExpression.Left)
+            : BindExpression(assignmentExpression.Left);
         var isTargetWritable = CheckAssignmentTarget(left);
 
         return isSimpleAssignment
