@@ -34,6 +34,8 @@ internal sealed class BoundIndexerAccessExpression : BoundElementAccessExpressio
 
     public override bool ReadOnly => PropertyInfo.GetSetMethod() is null;
     public bool IsPublic => PropertyInfo.GetAccessors().Any(a => a.IsPublic);
+    public bool IsGetterPublic => GetMethod is { IsPublic: true };
+    public bool HasNonPublicSetter => SetMethod is { IsPublic: false };
 
     public MethodInfo GetMethod => PropertyInfo.GetMethod;
     public MethodInfo SetMethod => PropertyInfo.SetMethod;
@@ -165,6 +167,13 @@ public partial class Binder
                     TextLocation = elementAccessExpression.GetTextLocation(),
                     ErrorCode = ErrorCode.MemberNotAccessible
                 });
+        }
+        else if (!IsSimpleAssignmentTarget(elementAccessExpression) && !boundIndexerAccessExpression.IsGetterPublic)
+        {
+            ReportInaccessibleAccessor(
+                $"Indexer of type '{clrTypeSymbol.Name}'",
+                "getter",
+                elementAccessExpression);
         }
 
         return boundIndexerAccessExpression;

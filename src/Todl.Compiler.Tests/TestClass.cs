@@ -69,3 +69,47 @@ public sealed class NullableTestHolder
 
     public NullableTestHolder(int? field) { Field = field; }
 }
+
+public sealed class AccessorTestHolder
+{
+    public readonly int ReadOnlyField = 1;
+    public const int ConstField = 2;
+    public readonly int[] ReadOnlyArrayField = new int[1];
+
+    public int GetOnly { get; } = 3;
+    public int PrivateSet { get; private set; }
+    public int PrivateGet { private get; set; }
+    public int SetOnly { set { } }
+    public int Writable { get; set; }
+
+    public static readonly AccessorTestHolder Instance = new();
+}
+
+public sealed class GetOnlyIndexerHolder
+{
+    public int this[int index] => index;
+
+    public static readonly GetOnlyIndexerHolder Instance = new();
+}
+
+public sealed class PrivateSetIndexerHolder
+{
+    public int this[int index]
+    {
+        get => index;
+        private set { }
+    }
+
+    public static readonly PrivateSetIndexerHolder Instance = new();
+}
+
+public sealed class PrivateGetIndexerHolder
+{
+    public int this[int index]
+    {
+        private get => index;
+        set { }
+    }
+
+    public static readonly PrivateGetIndexerHolder Instance = new();
+}

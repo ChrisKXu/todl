@@ -42,6 +42,8 @@ internal sealed class BoundClrPropertyAccessExpression : BoundMemberAccessExpres
 
     public override bool ReadOnly => PropertyInfo.GetSetMethod() is null;
     public override bool IsPublic => PropertyInfo.GetAccessors().Any(a => a.IsPublic);
+    public bool IsGetterPublic => GetMethod is { IsPublic: true };
+    public bool HasNonPublicSetter => SetMethod is { IsPublic: false };
 
     public MethodInfo GetMethod => PropertyInfo.GetMethod;
     public MethodInfo SetMethod => PropertyInfo.SetMethod;
@@ -111,6 +113,13 @@ public partial class Binder
                 if (!boundPropertyAccessExpression.IsPublic)
                 {
                     ReportNonPublicMemberAccess(boundPropertyAccessExpression);
+                }
+                else if (!IsSimpleAssignmentTarget(memberAccessExpression) && !boundPropertyAccessExpression.IsGetterPublic)
+                {
+                    ReportInaccessibleAccessor(
+                        $"Member {boundPropertyAccessExpression.MemberName}",
+                        "getter",
+                        memberAccessExpression);
                 }
 
                 return boundPropertyAccessExpression;

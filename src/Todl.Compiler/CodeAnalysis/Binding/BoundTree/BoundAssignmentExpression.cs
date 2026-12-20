@@ -60,6 +60,25 @@ internal sealed class BoundAssignmentExpression : BoundExpression
 
 public partial class Binder
 {
+    // The target of the simple assignment currently being bound. It is only written to,
+    // so unlike every other expression it does not need an accessible getter.
+    private Expression simpleAssignmentTarget;
+
+    private bool IsSimpleAssignmentTarget(Expression expression)
+        => ReferenceEquals(expression, simpleAssignmentTarget);
+
+    private void ReportInaccessibleAccessor(string target, string accessor, SyntaxNode syntaxNode)
+    {
+        ReportDiagnostic(
+            new Diagnostic()
+            {
+                Message = $"{target} has no accessible {accessor}.",
+                Level = DiagnosticLevel.Error,
+                TextLocation = syntaxNode.GetTextLocation(),
+                ErrorCode = ErrorCode.MemberNotAccessible
+            });
+    }
+
     private BoundAssignmentExpression BindAssignmentExpression(AssignmentExpression assignmentExpression)
     {
         var boundAssignmentOperator = BoundAssignmentExpression.MatchAssignmentOperator(assignmentExpression.AssignmentOperator.Kind);
@@ -81,7 +100,17 @@ public partial class Binder
             });
         }
 
+        var enclosingSimpleAssignmentTarget = simpleAssignmentTarget;
+        var leftSyntax = assignmentExpression.Left;
+        while (leftSyntax is ParethesizedExpression parenthesized)
+        {
+            leftSyntax = parenthesized.InnerExpression;
+        }
+
+        simpleAssignmentTarget = isSimpleAssignment ? leftSyntax : null;
         var left = BindExpression(assignmentExpression.Left);
+        simpleAssignmentTarget = enclosingSimpleAssignmentTarget;
+
         var isTargetWritable = CheckAssignmentTarget(left);
 
         return isSimpleAssignment
@@ -197,6 +226,23 @@ public partial class Binder
         if (left is BoundMemberAccessExpression { IsPublic: false }
             or BoundIndexerAccessExpression { IsPublic: false })
         {
+            return false;
+        }
+
+        // A setter that exists but isn't public makes the target read-only too, but
+        // the accessibility is the more useful thing to report.
+        if (left is BoundClrPropertyAccessExpression { HasNonPublicSetter: true } property)
+        {
+            ReportInaccessibleAccessor($"Member {property.MemberName}", "setter", property.SyntaxNode);
+            return false;
+        }
+
+        if (left is BoundIndexerAccessExpression { HasNonPublicSetter: true } indexer)
+        {
+            ReportInaccessibleAccessor(
+                $"Indexer of type {indexer.BoundBaseExpression.ResultType}",
+                "setter",
+                indexer.SyntaxNode);
             return false;
         }
 
