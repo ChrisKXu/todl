@@ -40,10 +40,9 @@ internal sealed class BoundClrPropertyAccessExpression : BoundMemberAccessExpres
     public override string MemberName => PropertyInfo.Name;
     public override bool IsStatic => PropertyInfo.GetAccessors().Any(a => a.IsStatic);
 
-    public override bool ReadOnly => PropertyInfo.GetSetMethod() is null;
+    public override bool ReadOnly => SetMethod is not { IsPublic: true };
     public override bool IsPublic => PropertyInfo.GetAccessors().Any(a => a.IsPublic);
     public bool IsGetterPublic => GetMethod is { IsPublic: true };
-    public bool HasNonPublicSetter => SetMethod is { IsPublic: false };
 
     public MethodInfo GetMethod => PropertyInfo.GetMethod;
     public MethodInfo SetMethod => PropertyInfo.SetMethod;
@@ -66,8 +65,10 @@ internal sealed class BoundInvalidMemberAccessExpression : BoundMemberAccessExpr
 
 public partial class Binder
 {
+    // requireGetter is false only for the target of a simple assignment, which is written but never read.
     private BoundExpression BindMemberAccessExpression(
-        MemberAccessExpression memberAccessExpression)
+        MemberAccessExpression memberAccessExpression,
+        bool requireGetter = true)
     {
         var boundBaseExpression = BindExpression(memberAccessExpression.BaseExpression);
 
@@ -114,7 +115,7 @@ public partial class Binder
                 {
                     ReportNonPublicMemberAccess(boundPropertyAccessExpression);
                 }
-                else if (!IsSimpleAssignmentTarget(memberAccessExpression) && !boundPropertyAccessExpression.IsGetterPublic)
+                else if (requireGetter && !boundPropertyAccessExpression.IsGetterPublic)
                 {
                     ReportInaccessibleAccessor(
                         $"Member {boundPropertyAccessExpression.MemberName}",

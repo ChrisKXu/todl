@@ -251,10 +251,10 @@ public sealed class BoundAssignmentExpressionTests
     [InlineData(Holder + ".GetOnly += 5", ErrorCode.ReadOnlyVariable, "Member GetOnly is read-only")]
     [InlineData(GetOnlyIndexer + "[1] = 5", ErrorCode.ReadOnlyVariable, "Indexer of type Todl.Compiler.Tests.GetOnlyIndexerHolder is read-only")]
     [InlineData(GetOnlyIndexer + "[1] += 5", ErrorCode.ReadOnlyVariable, "Indexer of type Todl.Compiler.Tests.GetOnlyIndexerHolder is read-only")]
-    [InlineData(Holder + ".PrivateSet = 5", ErrorCode.MemberNotAccessible, "Member PrivateSet has no accessible setter.")]
-    [InlineData(Holder + ".PrivateSet += 5", ErrorCode.MemberNotAccessible, "Member PrivateSet has no accessible setter.")]
-    [InlineData(PrivateSetIndexer + "[1] = 5", ErrorCode.MemberNotAccessible, "Indexer of type Todl.Compiler.Tests.PrivateSetIndexerHolder has no accessible setter.")]
-    [InlineData(PrivateSetIndexer + "[1] += 5", ErrorCode.MemberNotAccessible, "Indexer of type Todl.Compiler.Tests.PrivateSetIndexerHolder has no accessible setter.")]
+    [InlineData(Holder + ".PrivateSet = 5", ErrorCode.ReadOnlyVariable, "Member PrivateSet is read-only")]
+    [InlineData(Holder + ".PrivateSet += 5", ErrorCode.ReadOnlyVariable, "Member PrivateSet is read-only")]
+    [InlineData(PrivateSetIndexer + "[1] = 5", ErrorCode.ReadOnlyVariable, "Indexer of type Todl.Compiler.Tests.PrivateSetIndexerHolder is read-only")]
+    [InlineData(PrivateSetIndexer + "[1] += 5", ErrorCode.ReadOnlyVariable, "Indexer of type Todl.Compiler.Tests.PrivateSetIndexerHolder is read-only")]
     public void TestBindAssignmentExpressionRejectsUnwritableTargets(
         string input, ErrorCode expectedErrorCode, string expectedMessage)
     {

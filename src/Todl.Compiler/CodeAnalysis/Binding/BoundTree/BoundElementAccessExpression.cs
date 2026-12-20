@@ -32,10 +32,9 @@ internal sealed class BoundIndexerAccessExpression : BoundElementAccessExpressio
     public override BoundExpression BoundIndexExpression { get; internal init; }
     public PropertyInfo PropertyInfo { get; internal init; }
 
-    public override bool ReadOnly => PropertyInfo.GetSetMethod() is null;
+    public override bool ReadOnly => SetMethod is not { IsPublic: true };
     public bool IsPublic => PropertyInfo.GetAccessors().Any(a => a.IsPublic);
     public bool IsGetterPublic => GetMethod is { IsPublic: true };
-    public bool HasNonPublicSetter => SetMethod is { IsPublic: false };
 
     public MethodInfo GetMethod => PropertyInfo.GetMethod;
     public MethodInfo SetMethod => PropertyInfo.SetMethod;
@@ -55,7 +54,10 @@ internal sealed class BoundInvalidElementAccessExpression : BoundElementAccessEx
 
 public partial class Binder
 {
-    private BoundExpression BindElementAccessExpression(ElementAccessExpression elementAccessExpression)
+    // requireGetter is false only for the target of a simple assignment, which is written but never read.
+    private BoundExpression BindElementAccessExpression(
+        ElementAccessExpression elementAccessExpression,
+        bool requireGetter = true)
     {
         var boundBaseExpression = BindExpression(elementAccessExpression.BaseExpression);
         var boundIndexExpression = BindExpression(elementAccessExpression.IndexExpression);
@@ -168,7 +170,7 @@ public partial class Binder
                     ErrorCode = ErrorCode.MemberNotAccessible
                 });
         }
-        else if (!IsSimpleAssignmentTarget(elementAccessExpression) && !boundIndexerAccessExpression.IsGetterPublic)
+        else if (requireGetter && !boundIndexerAccessExpression.IsGetterPublic)
         {
             ReportInaccessibleAccessor(
                 $"Indexer of type '{clrTypeSymbol.Name}'",
