@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using Todl.Compiler.CodeAnalysis.Symbols;
 using Todl.Compiler.CodeAnalysis.Syntax;
 
@@ -15,12 +15,11 @@ internal abstract class BoundExpression : BoundNode
 public partial class Binder
 {
     internal BoundExpression BindExpression(Expression expression)
-        => expression switch
+        => expression.UnwrapParentheses() switch
         {
             LiteralExpression literalExpression => BindLiteralExpression(literalExpression),
             BinaryExpression binaryExpression => BindBinaryExpression(binaryExpression),
             UnaryExpression unaryExpression => BindUnaryExpression(unaryExpression),
-            ParethesizedExpression parethesizedExpression => BindExpression(parethesizedExpression.InnerExpression),
             AssignmentExpression assignmentExpression => BindAssignmentExpression(assignmentExpression),
             SimpleNameExpression simpleNameExpression => BindSimpleNameExpression(simpleNameExpression),
             NamespaceQualifiedNameExpression NamespaceQualifiedNameExpression => BindNamespaceQualifiedNameExpression(NamespaceQualifiedNameExpression),
@@ -32,4 +31,19 @@ public partial class Binder
             ArrayLiteralExpression arrayLiteralExpression => BindArrayLiteralExpression(arrayLiteralExpression),
             _ => throw new NotSupportedException() // keep compiler happy, this shouldn't happen as guarded by test cases
         };
+
+    private BoundExpression BindExpressionWithTargetType(Expression expression, TypeSymbol targetType)
+    {
+        if (expression.UnwrapParentheses() is LiteralExpression { IsNullLiteral: true } nullLiteral)
+        {
+            return BindNullConstant(nullLiteral, targetType);
+        }
+
+        var bound = BindExpression(expression);
+
+        return TryApplyConversion(
+            bound,
+            Conversions.ClassifyImplicit(bound.ResultType, targetType),
+            targetType);
+    }
 }

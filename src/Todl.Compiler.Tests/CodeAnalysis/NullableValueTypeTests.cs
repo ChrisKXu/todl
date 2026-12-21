@@ -1,4 +1,4 @@
-using System.Linq;
+﻿using System.Linq;
 using FluentAssertions;
 using Todl.Compiler.CodeAnalysis.Binding;
 using Todl.Compiler.CodeAnalysis.Binding.BoundTree;
@@ -153,9 +153,6 @@ public sealed class NullableValueTypeTests
     [InlineData("let long? a = 0L;", ConversionKind.ImplicitNullable)]
     [InlineData("let bool? a = true;", ConversionKind.ImplicitNullable)]
     [InlineData("const System::DateTime? a = new System::DateTime(1);", ConversionKind.ImplicitNullable)]
-    [InlineData("const int? a = null;", ConversionKind.NullLiteral)]
-    [InlineData("const System::DateTime? a = null;", ConversionKind.NullLiteral)]
-    [InlineData("const int? a = (null);", ConversionKind.NullLiteral)]
     public void TypedNullableDeclarationsConvertTheInitializer(string inputText, ConversionKind expectedKind)
     {
         var statement = TestUtils.BindStatement<BoundVariableDeclarationStatement>(inputText);
@@ -164,7 +161,21 @@ public sealed class NullableValueTypeTests
         var conversion = statement.InitializerExpression.Should().BeOfType<BoundConversionExpression>().Subject;
         conversion.ConversionKind.Should().Be(expectedKind);
         conversion.ResultType.Should().BeSameAs(statement.Variable.Type);
-        conversion.Constant.Should().Be(conversion.Operand.Constant || expectedKind == ConversionKind.NullLiteral);
+        conversion.Constant.Should().Be(conversion.Operand.Constant);
+    }
+
+    [Theory]
+    [InlineData("const int? a = null;", SpecialType.ClrInt32)]
+    [InlineData("const System::DateTime? a = null;", SpecialType.None)]
+    [InlineData("const int? a = (null);", SpecialType.ClrInt32)]
+    public void NullLiteralBindsToAnEmptyNullableConstant(string inputText, SpecialType expectedUnderlyingType)
+    {
+        var statement = TestUtils.BindStatement<BoundVariableDeclarationStatement>(inputText);
+
+        var constant = statement.InitializerExpression.Should().BeOfType<BoundConstant>().Subject;
+        constant.ResultType.Should().BeSameAs(statement.Variable.Type);
+        constant.Value.Should().BeOfType<ConstantNullableValue>().Which.HasValue.Should().BeFalse();
+        constant.Value.ResultType.Should().Be(expectedUnderlyingType);
     }
 
     [Fact]
@@ -207,13 +218,11 @@ public sealed class NullableValueTypeTests
         block.Statements[1].As<BoundExpressionStatement>().Expression.As<BoundAssignmentExpression>().Right
             .As<BoundConversionExpression>().ConversionKind.Should().Be(ConversionKind.ImplicitNullable);
         block.Statements[2].As<BoundExpressionStatement>().Expression.As<BoundAssignmentExpression>().Right
-            .As<BoundConversionExpression>().ConversionKind.Should().Be(ConversionKind.NullLiteral);
+            .As<BoundConstant>().Value.ResultType.Should().Be(SpecialType.ClrInt32);
     }
 
     [Theory]
     [InlineData("int? F() { return 1; }", ConversionKind.ImplicitNullable)]
-    [InlineData("int? F() { return null; }", ConversionKind.NullLiteral)]
-    [InlineData("int? F() { return (null); }", ConversionKind.NullLiteral)]
     public void ReturnValuesAreConvertedToTheNullableReturnType(string inputText, ConversionKind expectedKind)
     {
         var function = TestUtils.BindMember<BoundFunctionMember>(inputText);
@@ -221,6 +230,19 @@ public sealed class NullableValueTypeTests
         function.ReturnType.IsNullableValueType.Should().BeTrue();
         function.Body.Statements.OfType<BoundReturnStatement>().Single().BoundReturnValueExpression
             .As<BoundConversionExpression>().ConversionKind.Should().Be(expectedKind);
+    }
+
+    [Theory]
+    [InlineData("int? F() { return null; }")]
+    [InlineData("int? F() { return (null); }")]
+    public void NullReturnValuesBindToAnEmptyNullableConstant(string inputText)
+    {
+        var function = TestUtils.BindMember<BoundFunctionMember>(inputText);
+
+        var constant = function.Body.Statements.OfType<BoundReturnStatement>().Single().BoundReturnValueExpression
+            .Should().BeOfType<BoundConstant>().Subject;
+        constant.ResultType.Should().BeSameAs(function.ReturnType);
+        constant.Value.Should().BeOfType<ConstantNullableValue>().Which.HasValue.Should().BeFalse();
     }
 
     [Fact]

@@ -6,4 +6,6 @@ public class LiteralExpression : Expression
 {
     public SyntaxToken LiteralToken { get; internal init; }
     public override TextSpan Text => LiteralToken.Span;
+
+    public bool IsNullLiteral => LiteralToken.Kind == SyntaxKind.NullKeywordToken;
 }
