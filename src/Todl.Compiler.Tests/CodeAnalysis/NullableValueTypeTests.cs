@@ -1,4 +1,4 @@
-using System.Linq;
+﻿using System.Linq;
 using FluentAssertions;
 using Todl.Compiler.CodeAnalysis.Binding;
 using Todl.Compiler.CodeAnalysis.Binding.BoundTree;
@@ -218,7 +218,7 @@ public sealed class NullableValueTypeTests
         block.Statements[1].As<BoundExpressionStatement>().Expression.As<BoundAssignmentExpression>().Right
             .As<BoundConversionExpression>().ConversionKind.Should().Be(ConversionKind.ImplicitNullable);
         block.Statements[2].As<BoundExpressionStatement>().Expression.As<BoundAssignmentExpression>().Right
-            .As<BoundConversionExpression>().ConversionKind.Should().Be(ConversionKind.NullLiteral);
+            .As<BoundConstant>().Value.ResultType.Should().Be(SpecialType.ClrInt32);
     }
 
     [Theory]
