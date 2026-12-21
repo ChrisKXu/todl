@@ -117,6 +117,14 @@ public partial class Binder
             keySelector: a => a.Identifier.Value.Text.ToString(),
             elementSelector: a => BindExpression(a.Expression));
 
+        if (arguments.Values.Any(a => a.ResultType is null))
+        {
+            return BoundNodeFactory.CreateBoundInvalidInvocationExpression(
+                syntaxNode: invocationExpression,
+                boundBaseExpression: boundBaseExpression,
+                boundArguments: arguments.Values.ToImmutableArray());
+        }
+
         var nameAndTypes = arguments.Select(a => new Tuple<string, Type>(a.Key, ((ClrTypeSymbol)a.Value.ResultType).ClrType)).ToHashSet();
 
         var candidate = candidates.FirstOrDefault(methodInfo =>
@@ -156,6 +164,15 @@ public partial class Binder
         Debug.Assert(boundBaseExpression.ResultType.IsNative);
 
         var boundArguments = invocationExpression.Arguments.Items.Select(a => BindExpression(a.Expression)).ToImmutableArray();
+
+        if (boundArguments.Any(a => a.ResultType is null))
+        {
+            return BoundNodeFactory.CreateBoundInvalidInvocationExpression(
+                syntaxNode: invocationExpression,
+                boundBaseExpression: boundBaseExpression,
+                boundArguments: boundArguments);
+        }
+
         var type = (boundBaseExpression.ResultType as ClrTypeSymbol).ClrType;
         var isStatic = boundBaseExpression is BoundTypeExpression;
 

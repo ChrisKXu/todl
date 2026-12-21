@@ -87,12 +87,28 @@ internal partial class Emitter
         {
             if (boundConstant.Value is ConstantNullableValue constantNullableValue)
             {
-                EmitConstantValue(constantNullableValue.Underlying);
-                EmitNullableWrap((ClrTypeSymbol)boundConstant.ResultType);
+                if (constantNullableValue.HasValue)
+                {
+                    EmitConstantValue(constantNullableValue.Underlying);
+                    EmitNullableWrap((ClrTypeSymbol)boundConstant.ResultType);
+                }
+                else
+                {
+                    EmitEmptyNullable(ResolveTypeReference((ClrTypeSymbol)boundConstant.ResultType));
+                }
+
                 return;
             }
 
             EmitConstantValue(boundConstant.Value);
+        }
+
+        private void EmitEmptyNullable(TypeReference nullableType)
+        {
+            var temp = NewTemp(nullableType);
+            EmitLocalAddress(temp);
+            ILProcessor.Emit(OpCodes.Initobj, nullableType);
+            EmitLocalLoad(temp);
         }
 
         private void EmitNullableWrap(ClrTypeSymbol nullableType)

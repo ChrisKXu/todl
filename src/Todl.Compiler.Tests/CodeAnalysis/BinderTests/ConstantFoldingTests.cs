@@ -186,6 +186,23 @@ public sealed class ConstantFoldingTests
     }
 
     [Fact]
+    public void NullLiteralConversionFoldsToEmptyNullableConstant()
+    {
+        var constantFoldingBoundNodeVisitor = new ConstantFoldingBoundTreeRewriter(new DiagnosticBag.Builder());
+        var boundVariableDeclarationStatement = TestUtils
+            .BindStatement<BoundVariableDeclarationStatement>("const int? a = null;")
+            .Accept(constantFoldingBoundNodeVisitor)
+            .As<BoundVariableDeclarationStatement>();
+
+        boundVariableDeclarationStatement.Variable.Constant.Should().BeTrue();
+        var constant = boundVariableDeclarationStatement.InitializerExpression.Should().BeOfType<BoundConstant>().Subject;
+        constant.ResultType.IsNullableValueType.Should().BeTrue();
+        var nullable = constant.Value.Should().BeOfType<ConstantNullableValue>().Subject;
+        nullable.HasValue.Should().BeFalse();
+        nullable.ResultType.Should().Be(SpecialType.ClrInt32);
+    }
+
+    [Fact]
     public void NonConstantImplicitNullableConversionIsNotFolded()
     {
         var constantFoldingBoundNodeVisitor = new ConstantFoldingBoundTreeRewriter(new DiagnosticBag.Builder());

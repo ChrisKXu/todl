@@ -34,6 +34,9 @@ public static class ConstantValueFactory
 
     public static readonly ConstantNullValue Null = new() { ResultType = SpecialType.ClrObject };
 
+    public static ConstantNullableValue CreateEmptyNullable(SpecialType underlyingType)
+        => new() { ResultType = underlyingType };
+
     public static ConstantNullableValue CreateNullable(ConstantValue underlying)
         => new()
         {
