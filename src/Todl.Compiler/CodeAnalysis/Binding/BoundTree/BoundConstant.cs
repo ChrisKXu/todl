@@ -41,13 +41,27 @@ public partial class Binder
 
     // Binds a null literal where no target type is available.
     private BoundConstant BindNullConstant(LiteralExpression nullLiteralExpression)
+        => BindNullConstant(nullLiteralExpression, targetType: null);
+
+    // Folds null directly to an empty T? constant when the target is a nullable value type; otherwise reports and stays untyped.
+    private BoundConstant BindNullConstant(LiteralExpression nullLiteralExpression, TypeSymbol targetType)
     {
+        if (Conversions.ClassifyNullLiteral(targetType).Exists)
+        {
+            return BoundNodeFactory.CreateBoundConstant(
+                syntaxNode: nullLiteralExpression,
+                value: ConstantValueFactory.CreateEmptyNullable(targetType.UnderlyingNullableType.SpecialType),
+                resultType: targetType);
+        }
+
         ReportDiagnostic(new Diagnostic()
         {
-            Message = "The null literal has no type here; it is only valid where a nullable value type (T?) is expected.",
+            Message = targetType is null
+                ? "The null literal has no type here; it is only valid where a nullable value type (T?) is expected."
+                : $"Cannot convert null to type {targetType}; null is only valid for nullable value types (T?).",
             Level = DiagnosticLevel.Error,
             TextLocation = nullLiteralExpression.GetTextLocation(),
-            ErrorCode = ErrorCode.UntypedNullLiteral
+            ErrorCode = targetType is null ? ErrorCode.UntypedNullLiteral : ErrorCode.TypeMismatch
         });
 
         return CreateUntypedNullConstant(nullLiteralExpression);
